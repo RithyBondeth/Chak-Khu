@@ -2,13 +2,13 @@
 
 Chak-Khu is an early-stage accessibility project for blind and low-vision people in Cambodia. The project plan describes an offline-first mobile reader for Cambodian riel and US dollar banknotes, medicine labels, and other printed text, with Khmer-first and English support.
 
-This repository is set up with starter projects only. The scanner, OCR, currency recognition, offline speech, and data handling described in the specification have not been implemented yet. Treat performance goals and safety requirements in the specification as targets, not verified behavior.
+The mobile app now has a clean-architecture presentation shell and section navigation. Currency recognition, medicine scanning, offline speech, and local data storage remain planned work. Treat performance goals and safety requirements in the specification as targets, not verified behavior.
 
 ## Repository layout
 
 | Path | Purpose | Current status |
 | --- | --- | --- |
-| `chak_khu_mobile/` | Flutter app targeting Android, iOS, and generated desktop/web platforms | Flutter starter app |
+| `chak_khu_mobile/` | Flutter app targeting Android, iOS, and generated desktop/web platforms | Clean architecture app shell; features remain in progress |
 | `chak-khu-landing/` | Next.js project for the project website | Next.js starter site |
 | `docs/` | Product specification and project planning documents | Specification included |
 

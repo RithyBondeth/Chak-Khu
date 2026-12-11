@@ -1,16 +1,16 @@
 # Chak-Khu mobile app
 
-Flutter starter application for Chak-Khu (ចក្ខុ), an early-stage offline accessibility project. The current app is the generated Flutter counter example; currency recognition, medicine OCR, offline speech, and accessibility flows are not implemented.
+Flutter application shell for Chak-Khu (ចក្ខុ), an early-stage offline accessibility project. It uses feature-based clean architecture and currently includes accessible Currency, Medicine, and History sections. Camera recognition, OCR, persistence, and offline speech are not implemented yet.
 
 ## Requirements
 
-Install the Flutter SDK compatible with the Dart version in `pubspec.yaml`, then connect an Android or iOS device or start an emulator.
+Use the Flutter SDK compatible with the Dart SDK constraint in `pubspec.yaml`. The iOS target requires macOS with Xcode.
 
-## Start the app
+## Run
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-For iOS builds, use macOS with Xcode installed. See the root README and `../docs/Chak-Khu-Technical-Specification.pdf` for project context and planned requirements.
+See [`lib/ARCHITECTURE.md`](lib/ARCHITECTURE.md) for the layer boundaries and [`../docs/Chak-Khu-Technical-Specification.pdf`](../docs/Chak-Khu-Technical-Specification.pdf) for the planned product requirements.
