@@ -1,6 +1,6 @@
 # Chak-Khu mobile app
 
-Flutter application shell for Chak-Khu (ចក្ខុ), an early-stage offline accessibility project. It uses feature-based clean architecture and currently includes accessible Currency, Medicine, and History sections. Camera recognition, OCR, persistence, and offline speech are not implemented yet.
+Flutter application for Chak-Khu (ចក្ខុ), an early-stage offline accessibility project. It uses feature-based clean architecture and currently includes accessible Currency, Medicine, and History sections. Currency camera preview and one-shot capture are wired to a recognition use case; the on-device classifier is an explicit unavailable stub until a trained model is added. OCR, persistence, and offline speech remain future work.
 
 ## Requirements
 

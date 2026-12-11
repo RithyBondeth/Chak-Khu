@@ -10,18 +10,21 @@ import 'app_section.dart';
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
-  static const _pages = <Widget>[CurrencyPage(), MedicinePage(), HistoryPage()];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final section = ref.watch(appNavigationProvider);
+    final pages = <Widget>[
+      CurrencyPage(isActive: section == AppSection.currency),
+      const MedicinePage(),
+      const HistoryPage(),
+    ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chak-Khu · ចក្ខុ'),
         automaticallyImplyLeading: false,
       ),
-      body: IndexedStack(index: section.index, children: _pages),
+      body: IndexedStack(index: section.index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: section.index,
         onDestinationSelected: (index) {
