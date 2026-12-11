@@ -1,0 +1,44 @@
+# Node.js / Next.js web app
+chak-khu-landing/node_modules/
+chak-khu-landing/.next/
+chak-khu-landing/out/
+chak-khu-landing/build/
+chak-khu-landing/.vercel/
+chak-khu-landing/coverage/
+chak-khu-landing/*.tsbuildinfo
+chak-khu-landing/next-env.d.ts
+
+# Flutter and Dart generated files
+chak_khu_mobile/.dart_tool/
+chak_khu_mobile/.packages
+chak_khu_mobile/.flutter-plugins
+chak_khu_mobile/.flutter-plugins-dependencies
+chak_khu_mobile/.pub-cache/
+chak_khu_mobile/.pub/
+chak_khu_mobile/build/
+chak_khu_mobile/coverage/
+chak_khu_mobile/android/local.properties
+chak_khu_mobile/ios/Flutter/Generated.xcconfig
+chak_khu_mobile/ios/Flutter/flutter_export_environment.sh
+chak_khu_mobile/ios/Flutter/ephemeral/
+
+# Local IDE state
+.idea/
+.vscode/
+*.iml
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
