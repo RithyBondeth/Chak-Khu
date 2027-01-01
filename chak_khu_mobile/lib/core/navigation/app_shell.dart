@@ -10,18 +10,54 @@ import '../accessibility/accessibility_state.dart';
 import '../accessibility/blind_first_gesture_layer.dart';
 import '../accessibility/haptic_service.dart';
 import '../accessibility/semantics_announcer.dart';
+import '../runtime/resource_lifecycle_coordinator.dart';
 import '../theme/app_theme.dart';
 import 'app_navigation_controller.dart';
 import 'app_section.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
-  void _announceMode(
-    BuildContext context,
-    WidgetRef ref,
-    AppSection section,
-  ) {
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
+  late final ResourceLifecycleCoordinator _coordinator;
+
+  @override
+  void initState() {
+    super.initState();
+    _coordinator = ref.read(resourceLifecycleCoordinatorProvider);
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_syncResourcesFor(ref.read(appNavigationProvider)));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_coordinator.releaseAll());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_syncResourcesFor(ref.read(appNavigationProvider)));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _syncResourcesFor(AppSection section) => switch (section) {
+    AppSection.currency => _coordinator.activateCurrencyMode(),
+    AppSection.medicine => _coordinator.activateMedicineMode(),
+    AppSection.history => _coordinator.releaseAll(),
+  };
+
+  void _announceMode(AppSection section) {
+    unawaited(_syncResourcesFor(section));
     final message = section.spokenAnnouncement;
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
@@ -30,17 +66,13 @@ class AppShell extends ConsumerWidget {
     }
   }
 
-  void _selectSection(
-    BuildContext context,
-    WidgetRef ref,
-    AppSection section,
-  ) {
+  void _selectSection(AppSection section) {
     if (ref.read(appNavigationProvider) == section) return;
     ref.read(appNavigationProvider.notifier).select(section);
-    _announceMode(context, ref, section);
+    _announceMode(section);
   }
 
-  void _repeatLastAnnouncement(BuildContext context, WidgetRef ref) {
+  void _repeatLastAnnouncement() {
     final state = ref.read(accessibilityProvider);
     final section = ref.read(appNavigationProvider);
     final message = state.lastAnnouncement ?? section.spokenAnnouncement;
@@ -48,7 +80,7 @@ class AppShell extends ConsumerWidget {
     unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
   }
 
-  void _toggleDiscreetMode(BuildContext context, WidgetRef ref) {
+  void _toggleDiscreetMode() {
     final enabled =
         ref.read(accessibilityProvider.notifier).toggleDiscreetMode();
     final message = enabled
@@ -60,7 +92,7 @@ class AppShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final section = ref.watch(appNavigationProvider);
     final discreetMode = ref.watch(
       accessibilityProvider.select((state) => state.discreetHapticOnly),
@@ -83,7 +115,7 @@ class AppShell extends ConsumerWidget {
                 ? 'Discreet haptic-only mode on. Double tap to turn off.'
                 : 'Discreet haptic-only mode off. Double tap to turn on.',
             child: IconButton(
-              onPressed: () => _toggleDiscreetMode(context, ref),
+              onPressed: _toggleDiscreetMode,
               tooltip: discreetMode
                   ? 'Discreet haptic mode on'
                   : 'Discreet haptic mode off',
@@ -99,21 +131,21 @@ class AppShell extends ConsumerWidget {
       body: BlindFirstGestureLayer(
         onSwipeNext: () {
           final next = ref.read(appNavigationProvider.notifier).selectNext();
-          _announceMode(context, ref, next);
+          _announceMode(next);
         },
         onSwipePrevious: () {
           final previous =
               ref.read(appNavigationProvider.notifier).selectPrevious();
-          _announceMode(context, ref, previous);
+          _announceMode(previous);
         },
-        onDoubleTap: () => _repeatLastAnnouncement(context, ref),
-        onThreeFingerTap: () => _toggleDiscreetMode(context, ref),
+        onDoubleTap: _repeatLastAnnouncement,
+        onThreeFingerTap: _toggleDiscreetMode,
         child: IndexedStack(index: section.index, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: section.index,
         onDestinationSelected: (index) {
-          _selectSection(context, ref, AppSection.values[index]);
+          _selectSection(AppSection.values[index]);
         },
         destinations: const [
           NavigationDestination(
