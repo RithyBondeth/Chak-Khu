@@ -8,6 +8,8 @@ import '../../../core/accessibility/accessibility_state.dart';
 import '../../../core/accessibility/haptic_service.dart';
 import '../../../core/accessibility/semantics_announcer.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../history/domain/entities/scan_record.dart';
+import '../../history/history_dependencies.dart';
 import '../application/errors/currency_camera_failure.dart';
 import '../currency_dependencies.dart';
 import '../data/camera/currency_camera_service.dart';
@@ -29,8 +31,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   CameraController? _controller;
   String? _cameraError;
   String? _scanMessage;
+  BanknoteRecognized? _lastRecognized;
   bool _initializing = false;
   bool _capturing = false;
+  bool _torchOn = false;
   bool _appResumed = true;
   int _cameraRequest = 0;
 
@@ -79,16 +83,15 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     });
 
     try {
-      final controller = await ref
-          .read(currencyCameraServiceProvider)
-          .initialize();
+      final controller = await _cameraService.initialize();
       if (!mounted || request != _cameraRequest || !widget.isActive) {
-        await ref.read(currencyCameraServiceProvider).dispose();
+        await _cameraService.dispose();
         return;
       }
       setState(() {
         _controller = controller;
         _initializing = false;
+        _torchOn = _cameraService.isTorchOn;
       });
     } on Object catch (error) {
       if (!mounted || request != _cameraRequest) return;
@@ -96,18 +99,32 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
         _cameraError = _cameraErrorMessage(error);
         _initializing = false;
         _controller = null;
+        _torchOn = false;
       });
     }
   }
 
   Future<void> _stopCamera() async {
     _cameraRequest++;
-    await ref.read(currencyCameraServiceProvider).dispose();
+    await _cameraService.dispose();
     if (!mounted) return;
     setState(() {
       _controller = null;
       _initializing = false;
+      _torchOn = false;
     });
+  }
+
+  Future<void> _toggleTorch() async {
+    final enabled = await _cameraService.setTorchEnabled(!_torchOn);
+    if (!mounted) return;
+    setState(() => _torchOn = enabled);
+    final message = enabled ? 'Flashlight on.' : 'Flashlight off.';
+    ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+    unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
+    if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+      unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+    }
   }
 
   String _cameraErrorMessage(Object error) {
@@ -138,7 +155,12 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
       final result = await ref.read(recognizeBanknoteProvider)(imageBytes);
       if (!mounted) return;
       final message = _recognitionMessage(result);
-      setState(() => _scanMessage = message);
+      setState(() {
+        _scanMessage = message;
+        if (result is BanknoteRecognized) {
+          _lastRecognized = result;
+        }
+      });
       _dispatchRecognitionFeedback(result, message);
     } on Object {
       if (!mounted) return;
@@ -163,6 +185,12 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     String message,
   ) {
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+    if (result case BanknoteRecognized(:final banknote, :final confidence)) {
+      unawaited(_recordCurrencyScan(banknote, confidence));
+      if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+        unawaited(ref.read(currencySoundboardProvider).playBanknote(banknote));
+      }
+    }
     final hapticEvent = switch (result) {
       BanknoteRecognized(:final banknote) => switch (banknote.hapticTier) {
         BanknoteHapticTier.smallKhr => HapticEvent.smallKhr,
@@ -178,6 +206,34 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
       unawaited(
         ref.read(semanticsAnnouncerProvider).announce(context, message),
       );
+    }
+  }
+
+  void _repeatLastRecognized() {
+    final recognized = _lastRecognized;
+    if (recognized == null) return;
+    final message = _recognitionMessage(recognized);
+    unawaited(
+      ref.read(currencySoundboardProvider).playBanknote(recognized.banknote),
+    );
+    unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+  }
+
+  Future<void> _recordCurrencyScan(Banknote banknote, double confidence) async {
+    try {
+      await ref
+          .read(historyRepositoryProvider)
+          .recordScan(
+            mode: ScanMode.currency,
+            parsedSummary: banknote.displayLabel,
+            currencyCode: banknote.currency == CurrencyCode.khr
+                ? 'KHR'
+                : 'USD',
+            denomination: banknote.denomination,
+            confidence: confidence,
+          );
+    } on Object {
+      // Never block audio/haptic banknote readout if storage is unavailable.
     }
   }
 
@@ -199,6 +255,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   Widget build(BuildContext context) {
     final controller = _controller;
     final textTheme = Theme.of(context).textTheme;
+    final lastRecognized = _lastRecognized;
 
     return SafeArea(
       top: false,
@@ -210,15 +267,43 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'CURRENCY · លុយ',
-                  style: textTheme.labelLarge?.copyWith(
-                    color: AppColors.currency,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'CURRENCY · លុយ',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: AppColors.currency,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Semantics(
+                      button: true,
+                      toggled: _torchOn,
+                      label: _torchOn
+                          ? 'Flashlight on. Double tap to turn off.'
+                          : 'Flashlight off. Double tap to turn on.',
+                      child: IconButton(
+                        onPressed: controller != null ? _toggleTorch : null,
+                        tooltip: _torchOn ? 'Turn off flashlight' : 'Turn on flashlight',
+                        constraints: const BoxConstraints(
+                          minWidth: 64,
+                          minHeight: 64,
+                        ),
+                        icon: Icon(
+                          _torchOn
+                              ? Icons.flashlight_on
+                              : Icons.flashlight_off_outlined,
+                          color: _torchOn ? AppColors.focus : AppColors.text,
+                          size: 28,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Semantics(
                   header: true,
                   child: Text(
@@ -241,6 +326,13 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                 const SizedBox(height: 20),
                 _cameraPanel(context, controller),
                 const SizedBox(height: 16),
+                if (lastRecognized != null) ...[
+                  _DenominationResultBanner(
+                    recognized: lastRecognized,
+                    onRepeat: _repeatLastRecognized,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 SizedBox(
                   width: double.infinity,
                   height: 72,
@@ -369,6 +461,88 @@ class _FramingOverlay extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.focus, width: 3),
           borderRadius: BorderRadius.circular(18),
+        ),
+      ),
+    );
+  }
+}
+
+class _DenominationResultBanner extends StatelessWidget {
+  const _DenominationResultBanner({
+    required this.recognized,
+    required this.onRepeat,
+  });
+
+  final BanknoteRecognized recognized;
+  final VoidCallback onRepeat;
+
+  @override
+  Widget build(BuildContext context) {
+    final banknote = recognized.banknote;
+    final isKhr = banknote.currency == CurrencyCode.khr;
+    final badgeColor = isKhr ? AppColors.currency : AppColors.medicine;
+    final confidencePct = (recognized.confidence * 100).round();
+
+    return Semantics(
+      container: true,
+      label:
+          '${banknote.spokenLabel}. Confidence $confidencePct percent.',
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border(
+            top: BorderSide(color: badgeColor, width: 3),
+            left: const BorderSide(color: AppColors.border, width: 1.5),
+            right: const BorderSide(color: AppColors.border, width: 1.5),
+            bottom: const BorderSide(color: AppColors.border, width: 1.5),
+          ),
+        ),
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isKhr ? 'KHR · រៀល' : 'USD · ដុល្លារ',
+                    style: TextStyle(
+                      color: badgeColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    banknote.displayLabel,
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontSize: 44,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$confidencePct% confidence',
+                    style: const TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 64,
+              child: OutlinedButton.icon(
+                onPressed: onRepeat,
+                icon: const Icon(Icons.volume_up_outlined),
+                label: const Text('Repeat'),
+              ),
+            ),
+          ],
         ),
       ),
     );

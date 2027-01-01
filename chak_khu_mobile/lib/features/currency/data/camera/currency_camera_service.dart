@@ -7,8 +7,10 @@ import 'image_file_cleanup.dart';
 
 class CurrencyCameraService {
   CameraController? _controller;
+  bool _torchOn = false;
 
   CameraController? get controller => _controller;
+  bool get isTorchOn => _torchOn;
 
   Future<CameraController> initialize() async {
     await dispose();
@@ -31,6 +33,7 @@ class CurrencyCameraService {
       );
       _controller = controller;
       await controller.initialize();
+      _torchOn = false;
       return controller;
     } on CameraException catch (error) {
       await _discardController(controller);
@@ -38,6 +41,22 @@ class CurrencyCameraService {
     } catch (_) {
       await _discardController(controller);
       rethrow;
+    }
+  }
+
+  Future<bool> setTorchEnabled(bool enabled) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      _torchOn = false;
+      return false;
+    }
+    try {
+      await controller.setFlashMode(enabled ? FlashMode.torch : FlashMode.off);
+      _torchOn = enabled;
+      return _torchOn;
+    } on Object {
+      _torchOn = false;
+      return false;
     }
   }
 
@@ -51,7 +70,10 @@ class CurrencyCameraService {
 
   Future<void> _discardController(CameraController? controller) async {
     if (controller == null) return;
-    if (identical(_controller, controller)) _controller = null;
+    if (identical(_controller, controller)) {
+      _controller = null;
+      _torchOn = false;
+    }
     await controller.dispose();
   }
 
@@ -72,6 +94,7 @@ class CurrencyCameraService {
   Future<void> dispose() async {
     final controller = _controller;
     _controller = null;
+    _torchOn = false;
     await controller?.dispose();
   }
 }

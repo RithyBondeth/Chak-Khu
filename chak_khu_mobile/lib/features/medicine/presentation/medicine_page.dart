@@ -8,6 +8,8 @@ import '../../../core/accessibility/accessibility_state.dart';
 import '../../../core/accessibility/haptic_service.dart';
 import '../../../core/accessibility/semantics_announcer.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../history/domain/entities/scan_record.dart';
+import '../../history/history_dependencies.dart';
 import '../domain/entities/parsed_medicine.dart';
 import '../medicine_dependencies.dart';
 import 'widgets/scanned_medicine_result_sheet.dart';
@@ -61,7 +63,10 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
       case MedicineScanParsed(:final medicine):
         final now = widget.now ?? DateTime.now();
         final summary = medicine.spokenSummary(now);
-        setState(() => _statusMessage = '${medicine.drugName} · ${medicine.dosageLabel}');
+        setState(
+          () => _statusMessage = '${medicine.drugName} · ${medicine.dosageLabel}',
+        );
+        unawaited(_recordMedicineScan(medicine, now));
         final alert = medicine.expiryAlertLevel(now);
         final haptic =
             (alert == ExpiryAlertLevel.expired ||
@@ -78,6 +83,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
             child: ScannedMedicineResultSheet(
               medicine: medicine,
               now: widget.now,
+              onSaveMedicine: (saved) => unawaited(_saveMedicine(saved, now)),
             ),
           ),
         );
@@ -98,6 +104,41 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
     unawaited(ref.read(hapticServiceProvider).trigger(haptic));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
       unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+    }
+  }
+
+  Future<void> _recordMedicineScan(
+    ParsedMedicine medicine,
+    DateTime now,
+  ) async {
+    try {
+      await ref
+          .read(historyRepositoryProvider)
+          .recordScan(
+            mode: ScanMode.medicineLabel,
+            parsedSummary: '${medicine.drugName} · ${medicine.dosageLabel}',
+            rawText: medicine.rawText,
+            confidence: medicine.meanConfidence,
+            createdAt: now,
+          );
+    } on Object {
+      // Never block reading a medicine label if local storage is unavailable.
+    }
+  }
+
+  Future<void> _saveMedicine(ParsedMedicine medicine, DateTime now) async {
+    try {
+      await ref
+          .read(historyRepositoryProvider)
+          .saveMedicine(
+            drugName: medicine.drugName,
+            dosage: medicine.dosage,
+            expiryDate: medicine.expiryDateRaw,
+            notes: medicine.rawText,
+            updatedAt: now,
+          );
+    } on Object {
+      // Handled gracefully if storage is unavailable.
     }
   }
 

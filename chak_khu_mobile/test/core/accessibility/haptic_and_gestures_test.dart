@@ -1,9 +1,12 @@
 import 'package:chak_khu_mobile/core/accessibility/haptic_service.dart';
 import 'package:chak_khu_mobile/core/accessibility/semantics_announcer.dart';
 import 'package:chak_khu_mobile/core/app.dart';
+import 'package:chak_khu_mobile/features/history/history_dependencies.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/in_memory_history_repository.dart';
 
 class _FakeHapticDriver implements HapticDriver {
   final List<List<int>> playedPatterns = [];
@@ -53,12 +56,15 @@ void main() {
     testWidgets('horizontal swipes cycle sections with haptics and speech', (
       tester,
     ) async {
+      final repo = InMemoryHistoryRepository();
+      addTearDown(repo.dispose);
       final hapticDriver = _FakeHapticDriver();
       final announcer = _FakeSemanticsAnnouncer();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            historyRepositoryProvider.overrideWithValue(repo),
             hapticServiceProvider.overrideWithValue(
               HapticService(driver: hapticDriver),
             ),
@@ -105,12 +111,15 @@ void main() {
     testWidgets('3-finger tap toggles discreet mode and double-tap repeats', (
       tester,
     ) async {
+      final repo = InMemoryHistoryRepository();
+      addTearDown(repo.dispose);
       final hapticDriver = _FakeHapticDriver();
       final announcer = _FakeSemanticsAnnouncer();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            historyRepositoryProvider.overrideWithValue(repo),
             hapticServiceProvider.overrideWithValue(
               HapticService(driver: hapticDriver),
             ),
