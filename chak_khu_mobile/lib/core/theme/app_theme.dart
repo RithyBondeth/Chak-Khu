@@ -33,14 +33,56 @@ abstract final class AppTheme {
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
+      fontFamily: 'Ubuntu',
+      fontFamilyFallback: const ['KantumruyPro'],
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontSize: 48,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+          height: 1.2,
+          fontFamilyFallback: ['KantumruyPro'],
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+          height: 1.5,
+          fontFamilyFallback: ['KantumruyPro'],
+        ),
+        titleLarge: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          color: AppColors.focus,
+          height: 1.5,
+          fontFamilyFallback: ['KantumruyPro'],
+        ),
+        bodyLarge: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w500,
+          color: AppColors.text,
+          height: 1.65,
+          fontFamilyFallback: ['KantumruyPro'],
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w400,
+          color: AppColors.secondaryText,
+          height: 1.5,
+          fontFamilyFallback: ['KantumruyPro'],
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.text,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: 'Ubuntu',
+          fontFamilyFallback: ['KantumruyPro'],
           color: AppColors.text,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
+          height: 1.5,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -50,6 +92,8 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
+            fontFamily: 'Ubuntu',
+            fontFamilyFallback: const ['KantumruyPro'],
             color: selected ? AppColors.focus : AppColors.secondaryText,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

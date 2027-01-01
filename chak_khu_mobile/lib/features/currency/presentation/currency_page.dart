@@ -4,9 +4,14 @@ import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/accessibility/accessibility_state.dart';
+import '../../../core/accessibility/haptic_service.dart';
+import '../../../core/accessibility/semantics_announcer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/errors/currency_camera_failure.dart';
 import '../currency_dependencies.dart';
+import '../data/camera/currency_camera_service.dart';
+import '../domain/entities/banknote.dart';
 import '../domain/entities/banknote_recognition.dart';
 
 class CurrencyPage extends ConsumerStatefulWidget {
@@ -20,6 +25,7 @@ class CurrencyPage extends ConsumerStatefulWidget {
 
 class _CurrencyPageState extends ConsumerState<CurrencyPage>
     with WidgetsBindingObserver {
+  late final CurrencyCameraService _cameraService;
   CameraController? _controller;
   String? _cameraError;
   String? _scanMessage;
@@ -31,6 +37,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   @override
   void initState() {
     super.initState();
+    _cameraService = ref.read(currencyCameraServiceProvider);
     WidgetsBinding.instance.addObserver(this);
     if (widget.isActive) unawaited(_initializeCamera());
   }
@@ -127,19 +134,50 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     });
 
     try {
-      final imageBytes = await ref
-          .read(currencyCameraServiceProvider)
-          .capture();
+      final imageBytes = await _cameraService.capture();
       final result = await ref.read(recognizeBanknoteProvider)(imageBytes);
       if (!mounted) return;
-      setState(() => _scanMessage = _recognitionMessage(result));
+      final message = _recognitionMessage(result);
+      setState(() => _scanMessage = message);
+      _dispatchRecognitionFeedback(result, message);
     } on Object {
       if (!mounted) return;
-      setState(() {
-        _scanMessage = 'The image could not be read. Please try again.';
-      });
+      const message = 'The image could not be read. Please try again.';
+      setState(() => _scanMessage = message);
+      ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+      unawaited(
+        ref.read(hapticServiceProvider).trigger(HapticEvent.framingWarning),
+      );
+      if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+        unawaited(
+          ref.read(semanticsAnnouncerProvider).announce(context, message),
+        );
+      }
     } finally {
       if (mounted) setState(() => _capturing = false);
+    }
+  }
+
+  void _dispatchRecognitionFeedback(
+    BanknoteRecognition result,
+    String message,
+  ) {
+    ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+    final hapticEvent = switch (result) {
+      BanknoteRecognized(:final banknote) => switch (banknote.hapticTier) {
+        BanknoteHapticTier.smallKhr => HapticEvent.smallKhr,
+        BanknoteHapticTier.mediumKhr => HapticEvent.mediumKhr,
+        BanknoteHapticTier.largeKhr => HapticEvent.largeKhr,
+        BanknoteHapticTier.usd => HapticEvent.usdBill,
+      },
+      BanknoteNotRecognized() => HapticEvent.framingWarning,
+      CurrencyModelUnavailable() => HapticEvent.systemReady,
+    };
+    unawaited(ref.read(hapticServiceProvider).trigger(hapticEvent));
+    if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
     }
   }
 
@@ -153,7 +191,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(ref.read(currencyCameraServiceProvider).dispose());
+    unawaited(_cameraService.dispose());
     super.dispose();
   }
 

@@ -14,4 +14,19 @@ class AppNavigationController extends Notifier<AppSection> {
   void select(AppSection section) {
     state = section;
   }
+
+  AppSection selectNext() {
+    const sections = AppSection.values;
+    final next = sections[(state.index + 1) % sections.length];
+    state = next;
+    return next;
+  }
+
+  AppSection selectPrevious() {
+    const sections = AppSection.values;
+    final previous =
+        sections[(state.index - 1 + sections.length) % sections.length];
+    state = previous;
+    return previous;
+  }
 }
