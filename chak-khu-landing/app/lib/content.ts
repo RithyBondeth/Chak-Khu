@@ -1,617 +1,296 @@
 export type Locale = "en" | "km";
 
-export interface HapticPatternItem {
-  id: string;
-  event: string;
-  timingsMs: number[];
-  tactile: string;
-  meaning: string;
-  accent: "focus" | "khr" | "usd" | "alert";
-}
-
-export interface RoadmapPhase {
-  phase: string;
-  title: string;
-  status: "foundation" | "planned";
-  statusLabel: string;
-  summary: string;
-}
-
-export interface LandingCopy {
-  skipToContent: string;
-  brandSubtitle: string;
-  navLabel: string;
+const en = {
+  skipToContent: "Skip to main content",
+  languageSwitch: "ភាសាខ្មែរ",
+  useLight: "Use light colors",
+  useDark: "Use dark colors",
   nav: {
-    features: string;
-    accessibility: string;
-    architecture: string;
-    roadmap: string;
-    github: string;
-  };
-  langSwitchLabel: string;
-  hero: {
-    eyebrow: string;
-    title: string;
-    lead: string;
-    primaryCta: string;
-    secondaryCta: string;
-    statusBannerTitle: string;
-    statusBannerBody: string;
-  };
-  principles: {
-    heading: string;
-    items: Array<{ metric: string; title: string; detail: string }>;
-  };
-  features: {
-    heading: string;
-    intro: string;
-    currency: {
-      tag: string;
-      title: string;
-      summary: string;
-      bullets: string[];
-    };
-    medicine: {
-      tag: string;
-      title: string;
-      summary: string;
-      bullets: string[];
-    };
-  };
-  accessibility: {
-    heading: string;
-    intro: string;
-    gesturesTitle: string;
-    gestures: Array<{ gesture: string; action: string }>;
-    hapticsTitle: string;
-    hapticsHint: string;
-    hapticsTestLabel: string;
-    hapticsSimulatedPrefix: string;
-    hapticsVibratedPrefix: string;
-    patterns: HapticPatternItem[];
-  };
-  architecture: {
-    heading: string;
-    intro: string;
-    tableCaption: string;
-    columns: [string, string, string];
-    rows: Array<[string, string, string]>;
-  };
-  roadmap: {
-    heading: string;
-    intro: string;
-    phases: RoadmapPhase[];
-  };
-  footer: {
-    disclaimerTitle: string;
-    disclaimerBody: string;
-    openSourceNote: string;
-    repoLink: string;
-    specLink: string;
-  };
-}
-
-export const CONTENT: Record<Locale, LandingCopy> = {
-  en: {
-    skipToContent: "Skip to main content",
-    brandSubtitle: "Offline Accessibility Reader",
-    navLabel: "Primary",
-    nav: {
-      features: "Features",
-      accessibility: "Blind-First UX",
-      architecture: "Architecture",
-      roadmap: "Roadmap",
-      github: "GitHub",
-    },
-    langSwitchLabel: "ភាសាខ្មែរ",
-    hero: {
-      eyebrow: "OPEN-SOURCE · 100% ON-DEVICE · CAMBODIA",
-      title: "Independent cash and medicine reading, completely offline.",
-      lead: "Chak-Khu (ចក្ខុ) is a free, zero-cloud mobile accessibility reader engineered for blind and low-vision people in Cambodia—built Khmer-first and English-ready for entry-level Android and iOS phones.",
-      primaryCta: "View Repository on GitHub",
-      secondaryCta: "Explore Blind-First UX",
-      statusBannerTitle: "Active Early-Stage Development",
-      statusBannerBody:
-        "The Flutter Clean Architecture app shell, blind-first gesture & haptic layer, Khmer/English medical label parser, Drift SQLite history, and Mutual RAM Eviction runtime are built and tested. Trained banknote ONNX weights and native OCR/TTS packs are upcoming milestones.",
-    },
-    principles: {
-      heading: "Core Design Guarantees",
-      items: [
-        {
-          metric: "$0 / mo",
-          title: "Zero Cloud & Zero Telemetry",
-          detail:
-            "Every vision model, OCR pass, and speech synthesizer runs locally—even in Airplane Mode. No INTERNET permission required for core scanning.",
-        },
-        {
-          metric: "< 200 MB",
-          title: "Built for $100–$180 Phones",
-          detail:
-            "Mutual RAM Eviction guarantees currency ONNX weights and medicine OCR/TTS buffers never sit in memory at the same time on 3 GB RAM devices.",
-        },
-        {
-          metric: "21 : 1",
-          title: "WCAG AAA True Black OLED",
-          detail:
-            "Glare-free #000000 canvas with #FFD60A focus cues, minimum 64 dp touch targets, TalkBack/VoiceOver semantics, and bundled Ubuntu + Kantumruy Pro fonts.",
-        },
-      ],
-    },
-    features: {
-      heading: "Two Daily Independence Barriers, One Lean App",
-      intro:
-        "Designed around Cambodia's dual-currency cash economy and bilingual Khmer/English pharmaceutical packaging. Both readers are still being built: the app cannot recognise banknotes or read medicine labels yet.",
-      currency: {
-        tag: "CURRENCY · លុយ",
-        title: "Dual-Currency Cash Reader (KHR & USD)",
-        summary:
-          "Will recognise 14 Cambodian Riel denominations (50 ៛ to 200,000 ៛, including 2013, 2014, 2024, and 2026 series) plus $1 to $100 US dollar bills.",
-        bullets: [
-          "5-frame temporal consensus (≥ 4/5 frames at ≥ 85% confidence) with 2000 ms repeat cooldown.",
-          "Dedicated background_negative class planned for market stalls, palms, and woven mats.",
-          "Planned pre-recorded Khmer & English .wav soundboard, plus discreet haptic-only counting.",
-          "6–8 FPS adaptive throttling and 45-second idle auto-suspend to protect battery and thermals.",
-        ],
-      },
-      medicine: {
-        tag: "MEDICINE · ថ្នាំ",
-        title: "Safety-First Medicine & Label Reader",
-        summary:
-          "Will read printed Khmer and English prescription boxes and bottles with deterministic safety prioritization and strict blur rejection.",
-        bullets: [
-          "Strict readout order: Drug Name → Dosage / Strength → Expiration Date → Full Label Text.",
-          "High-visibility red expiry alert + warning haptic when expired or expiring within 30 days.",
-          "Safety guardrail rejects blurry OCR below 70% confidence instead of guessing dosages.",
-          "Planned clause-by-clause offline neural TTS (Khmer ។ and English .?!) targeting < 300 ms first audio.",
-        ],
-      },
-    },
-    accessibility: {
-      heading: "Blind-First Ergonomics",
-      intro:
-        "Operate the entire app without looking at menus. Every visual indicator is paired with spoken announcements and distinct tactile pulses.",
-      gesturesTitle: "Full-Screen Non-Visual Gestures",
-      gestures: [
-        {
-          gesture: "Swipe Left / Right",
-          action: "Cycle modes: Currency ↔ Medicine ↔ History & Packs",
-        },
-        {
-          gesture: "Single Tap (Medicine)",
-          action: "Lock autofocus, trigger auto-torch if dark, and scan label",
-        },
-        {
-          gesture: "Double Tap Anywhere",
-          action: "Repeat the last spoken denomination or label announcement",
-        },
-        {
-          gesture: "3-Finger Tap",
-          action: "Toggle Discreet Haptic-Only Mode for quiet market/ATM use",
-        },
-        {
-          gesture: "Volume Up / Down",
-          action: "Tactile hardware shutter or pause/resume speech playback",
-        },
-      ],
-      hapticsTitle: "Interactive Haptic Pulse Dictionary",
-      hapticsHint:
-        "Select any event to inspect its exact millisecond timing pattern (and feel it on devices that support web vibration).",
-      hapticsTestLabel: "Preview pulse",
-      hapticsSimulatedPrefix: "Pattern selected:",
-      hapticsVibratedPrefix: "Played vibration pattern:",
-      patterns: [
-        {
-          id: "ready",
-          event: "System Ready / Mode Switch",
-          timingsMs: [0, 40],
-          tactile: "1 ultra-short tick",
-          meaning: "Mode initialized or autofocus locked",
-          accent: "focus",
-        },
-        {
-          id: "small-khr",
-          event: "Small KHR Tier",
-          timingsMs: [0, 80],
-          tactile: "1 short pulse",
-          meaning: "50 ៛ to 2,000 ៛",
-          accent: "khr",
-        },
-        {
-          id: "med-khr",
-          event: "Medium KHR Tier",
-          timingsMs: [0, 80, 60, 80],
-          tactile: "2 short pulses",
-          meaning: "5,000 ៛ to 20,000 ៛",
-          accent: "khr",
-        },
-        {
-          id: "large-khr",
-          event: "Large KHR Tier",
-          timingsMs: [0, 80, 60, 80, 60, 80],
-          tactile: "3 short pulses",
-          meaning: "30,000 ៛ to 200,000 ៛",
-          accent: "khr",
-        },
-        {
-          id: "usd",
-          event: "US Dollar Bill",
-          timingsMs: [0, 200, 80, 60],
-          tactile: "1 long buzz + 1 tick",
-          meaning: "$1 to $100 USD",
-          accent: "usd",
-        },
-        {
-          id: "warn",
-          event: "Framing / Expiry Warning",
-          timingsMs: [0, 50, 40, 50, 40, 50],
-          tactile: "Rapid triple buzz",
-          meaning: "Blurry text, glare, or expired medicine",
-          accent: "alert",
-        },
-      ],
-    },
-    architecture: {
-      heading: "Target Footprint & On-Device Budget",
-      intro:
-        "Lean base install (~34 MB) with optional SHA-256 verified downloadable voice and regional currency packs.",
-      tableCaption: "Chak-Khu target component size and runtime budget",
-      columns: ["Component", "Technology", "Target Budget"],
-      rows: [
-        [
-          "Mobile Core & UI",
-          "Flutter + Riverpod + Bundled Ubuntu & Kantumruy Pro",
-          "~18.0 MB base",
-        ],
-        [
-          "Banknote Vision Model",
-          "INT8 MobileNetV3-Small / YOLO11n (ONNX Runtime)",
-          "~4.5 MB · 15–40 ms",
-        ],
-        [
-          "Currency Soundboard",
-          "25 pre-recorded Khmer & English 16-bit .wav clips",
-          "~0.8 MB · 0 ms synth",
-        ],
-        [
-          "Base Bilingual OCR",
-          "Tesseract 5.5 tessdata_fast (khm + eng) + OpenCV",
-          "~9.2 MB · 0.8–1.5 s",
-        ],
-        [
-          "Local Persistence",
-          "Drift / SQLite (scan_history, saved_medicines, offline_packs)",
-          "~1.5 MB · 100% local",
-        ],
-        [
-          "Optional Neural Voices",
-          "Sherpa-ONNX mms-tts-khm (~28 MB) & Piper EN (~18 MB)",
-          "On-demand · SHA-256",
-        ],
-      ],
-    },
-    roadmap: {
-      heading: "Build Roadmap & Community Co-Design",
-      intro:
-        "Developed transparently with planned Phnom Penh field audits alongside Krousar Thmey and the Cambodian Disabled People's Organization (CDPO).",
-      phases: [
-        {
-          phase: "Phase 0",
-          title: "Blind-First Shell & Gestures",
-          status: "foundation",
-          statusLabel: "Implemented",
-          summary:
-            "Clean Architecture shell, WCAG AAA OLED theme, bundled Ubuntu + Kantumruy Pro fonts, full-screen gestures, and 7-event haptic dictionary.",
-        },
-        {
-          phase: "Phase 1",
-          title: "KHR + USD Dataset & INT8 PTQ",
-          status: "planned",
-          statusLabel: "Upcoming",
-          summary:
-            "12,000+ real Cambodian banknote photographs, PyTorch transfer learning, and calibrated ONNX Opset 18 INT8 quantization.",
-        },
-        {
-          phase: "Phase 2",
-          title: "Live Currency Reader MVP",
-          status: "foundation",
-          statusLabel: "Core Pipeline Built",
-          summary:
-            "5-frame temporal consensus filter, 6–8 FPS throttled live scanner, 45s idle auto-suspend, torch control, and soundboard boundary ready for ONNX weights.",
-        },
-        {
-          phase: "Phase 3",
-          title: "Medicine & Label OCR Pipeline",
-          status: "foundation",
-          statusLabel: "Parser & UI Built",
-          summary:
-            "Deterministic Khmer/English dosage & expiry parser, <70% blur guardrail, and safety-prioritized result sheet ready for native Tesseract bindings.",
-        },
-        {
-          phase: "Phase 4",
-          title: "SQLite, RAM Eviction & Streaming TTS",
-          status: "foundation",
-          statusLabel: "Core Runtime Built",
-          summary:
-            "Drift SQLite schema, reactive History & Packs UI, Mutual RAM Eviction coordinator, streaming SHA-256 verifier, and Khmer/English clause splitter.",
-        },
-        {
-          phase: "Phase 5",
-          title: "Field Audits & Public Launch",
-          status: "planned",
-          statusLabel: "Upcoming",
-          summary:
-            "Profiling on $100–$180 Android phones, compensated co-design trials in Phnom Penh, and reproducible releases on GitHub, F-Droid, and Google Play.",
-        },
-      ],
-    },
-    footer: {
-      disclaimerTitle: "Medical Safety Notice",
-      disclaimerBody:
-        "Chak-Khu is an assistive reading tool only. Always verify critical prescriptions, dosages, and expiration dates with a licensed pharmacist, doctor, or trusted person.",
-      openSourceNote: "Chak-Khu (ចក្ខុ) · Built for accessible independence in Cambodia.",
-      repoLink: "GitHub Repository",
-      specLink: "Technical Specification (PDF)",
+    label: "Main",
+    menu: "Menu",
+    close: "Close",
+    links: {
+      medicine: "Medicine",
+      touch: "Touch",
+      privacy: "Privacy",
+      progress: "Progress",
+      help: "Help build it",
     },
   },
-  km: {
-    skipToContent: "រំលងទៅខ្លឹមសារសំខាន់",
-    brandSubtitle: "កម្មវិធីអានក្រៅបណ្តាញសម្រាប់ជនពិការភ្នែក",
-    navLabel: "ម៉ឺនុយសំខាន់",
-    nav: {
-      features: "មុខងារ",
-      accessibility: "ការប្រើប្រាស់ងាយស្រួល",
-      architecture: "ស្ថាបត្យកម្ម",
-      roadmap: "ផែនទីបង្ហាញផ្លូវ",
-      github: "GitHub",
+  hero: {
+    title: "Know your money. Read your medicine. On your own.",
+    lead: "Chak-Khu (ចក្ខុ) is a free app for blind and low-vision people in Cambodia. Point a phone at a banknote or a medicine box, and it will speak. No internet needed.",
+    status:
+      "Still being built. The app cannot recognise banknotes or read medicine labels yet.",
+    primary: "Help build it",
+    secondary: "See the code",
+    demoTitle: "Choose a banknote to see how it will work",
+    demoNote: "A demonstration with drawn notes.",
+    says: "The app will say",
+    listen: "Hear it",
+    notes: {
+      riel1000: { value: "1,000", unit: "riel" },
+      riel20000: { value: "20,000", unit: "riel" },
+      riel50000: { value: "50,000", unit: "riel" },
+      dollar20: { value: "20", unit: "dollars" },
     },
-    langSwitchLabel: "English",
-    hero: {
-      eyebrow: "ប្រភពបើកចំហ · ដំណើរការក្រៅបណ្តាញ ១០០% · កម្ពុជា",
-      title: "អានក្រដាសប្រាក់ និងស្លាកថ្នាំដោយឯករាជ្យ មិនបាច់មានអ៊ីនធឺណិត។",
-      lead: "ចក្ខុ (Chak-Khu) គឺជាកម្មវិធីជំនួយទូរស័ព្ទឥតគិតថ្លៃ និងគ្មានពពក (Zero-Cloud) សម្រាប់ជនពិការភ្នែក និងអ្នកខ្សោយគំហើញនៅកម្ពុជា — បង្កើតឡើងដោយផ្តល់អាទិភាពភាសាខ្មែរ និងអង់គ្លេស សម្រាប់ទូរស័ព្ទ Android និង iOS តម្លៃសមរម្យ។",
-      primaryCta: "មើលកូដនៅលើ GitHub",
-      secondaryCta: "ស្វែងយល់ពីការប្រើប្រាស់ដោយមិនបាច់មើល",
-      statusBannerTitle: "កំពុងអភិវឌ្ឍដំណាក់កាលដំបូង",
-      statusBannerBody:
-        "រចនាសម្ព័ន្ធកម្មវិធី Flutter ប្រព័ន្ធកាយវិការ និងរំញ័រ កម្មវិធីវិភាគស្លាកថ្នាំខ្មែរ/អង់គ្លេស ឃ្លាំងទិន្នន័យ SQLite និងប្រព័ន្ធគ្រប់គ្រង RAM ត្រូវបានបង្កើត និងសាកល្បងរួចហើយ។ ម៉ូដែល ONNX ក្រដាសប្រាក់ និងម៉ាស៊ីន OCR/TTS នឹងបញ្ចូលក្នុងដំណាក់កាលបន្ទាប់។",
-    },
-    principles: {
-      heading: "គោលការណ៍ស្នូលនៃការរចនា",
-      items: [
-        {
-          metric: "$0 / ខែ",
-          title: "គ្មានពពក និងគ្មានការតាមដាន",
-          detail:
-            "ម៉ូដែល AI ការអានអក្សរ OCR និងសំឡេងនិយាយទាំងអស់ដំណើរការលើទូរស័ព្ទផ្ទាល់ — ទោះបីបើក Airplane Mode ក៏ដោយ។ មិនទាមទារសិទ្ធិ INTERNET ឡើយ។",
-        },
-        {
-          metric: "< 200 MB",
-          title: "សម្រាប់ទូរស័ព្ទតម្លៃ $100–$180",
-          detail:
-            "ប្រព័ន្ធ Mutual RAM Eviction ធានាថាម៉ូដែលស្កេនលុយ និងម៉ូដែលអានថ្នាំមិនត្រូវបានផ្ទុកក្នុង RAM ព្រមគ្នាឡើយ ដើម្បីឱ្យដើរស្រួលលើទូរស័ព្ទ RAM 3 GB។",
-        },
-        {
-          metric: "21 : 1",
-          title: "ពណ៌ខ្មៅសុទ្ធ WCAG AAA",
-          detail:
-            "ផ្ទៃពណ៌ខ្មៅសុទ្ធ #000000 កាត់បន្ថយពន្លឺចាំង ជាមួយពណ៌លឿង #FFD60A ប៊ូតុងធំ ≥ 64 dp គាំទ្រ TalkBack/VoiceOver និងពុម្ពអក្សរ Ubuntu + Kantumruy Pro។",
-        },
-      ],
-    },
-    features: {
-      heading: "ដោះស្រាយបញ្ហាប្រចាំថ្ងៃពីរយ៉ាង ក្នុងកម្មវិធីតូចមួយ",
-      intro:
-        "រចនាឡើងសម្រាប់ការចាយវាយរូបិយប័ណ្ណពីរនៅកម្ពុជា និងស្លាកថ្នាំដែលមានភាសាខ្មែរ និងអង់គ្លេស។ មុខងារទាំងពីរកំពុងអភិវឌ្ឍនៅឡើយ៖ កម្មវិធីមិនទាន់អាចស្គាល់ក្រដាសប្រាក់ ឬអានស្លាកថ្នាំបានទេ។",
-      currency: {
-        tag: "លុយ · CURRENCY",
-        title: "ម៉ាស៊ីនស្កេនប្រាក់រៀល និងដុល្លារ (KHR & USD)",
-        summary:
-          "នឹងស្គាល់ក្រដាសប្រាក់រៀលទាំង ១៤ ប្រភេទ (៥០ ៛ ដល់ ២០០,០០០ ៛ រួមទាំងស៊េរី ២០១៣, ២០១៤, ២០២៤ និង ២០២៦) និងក្រដាសប្រាក់ដុល្លារ $1 ដល់ $100។",
-        bullets: [
-          "តម្រងផ្ទៀងផ្ទាត់ ៥ ហ្វ្រេម (≥ 4/5 ហ្វ្រេម នៅភាពជាក់លាក់ ≥ 85%) ជាមួយរយៈពេលសម្រាក ២ វិនាទី។",
-          "គ្រោងបន្ថែមថ្នាក់ background_negative ដើម្បីការពារការច្រឡំជាមួយតុ កន្ទេល ឬបាតដៃ។",
-          "គ្រោងបន្ថែមសំឡេង .wav ថតទុកជាមុនជាភាសាខ្មែរ និងអង់គ្លេស រួមជាមួយមុខងាររំញ័រស្ងាត់។",
-          "កាត់បន្ថយល្បឿនកាមេរ៉ាមក 6–8 FPS និងផ្អាកស្វ័យប្រវត្តិក្រោយ ៤៥ វិនាទី ដើម្បីសន្សំថ្ម។",
-        ],
+  },
+  medicine: {
+    title: "The most important words come first",
+    lead: "A medicine box is covered in small print. Chak-Khu will read it in the order that keeps you safe.",
+    boxLabel:
+      "Drawing of a medicine box: Paracetamol, 500 mg, expires March 2028.",
+    steps: [
+      { title: "The name", says: "Paracetamol", text: "First, which medicine you are holding." },
+      { title: "The strength", says: "500 milligrams", text: "Next, how strong each tablet is." },
+      {
+        title: "The expiry date",
+        says: "Expires March 2028",
+        text: "You get a warning if it has expired, or will within 30 days.",
       },
-      medicine: {
-        tag: "ថ្នាំ · MEDICINE",
-        title: "ម៉ាស៊ីនអានស្លាកថ្នាំផ្តល់អាទិភាពសុវត្ថិភាព",
-        summary:
-          "នឹងអានអក្សរខ្មែរ និងអង់គ្លេសលើដបថ្នាំ ឬប្រអប់ថ្នាំ ដោយរៀបលំដាប់ព័ត៌មានសំខាន់បំផុតមុនគេ និងបដិសេធរូបភាពព្រាល។",
-        bullets: [
-          "លំដាប់អានសុវត្ថិភាព៖ ឈ្មោះថ្នាំ → កម្រិតប្រើ → ថ្ងៃផុតកំណត់ → អត្ថបទណែនាំពេញ។",
-          "សញ្ញាព្រមានពណ៌ក្រហម និងរំញ័រខ្លាំង ប្រសិនបើថ្នាំផុតកំណត់ ឬនៅសល់ ≤ ៣០ ថ្ងៃ។",
-          "មិនទស្សន៍ទាយឡើយ៖ បដិសេធអត្ថបទព្រាលដែលមានភាពជាក់លាក់ក្រោម 70%។",
-          "គ្រោងអានសំឡេងក្រៅបណ្តាញតាមប្រយោគ (។ និង .?!) ដើម្បីចេញសំឡេងដំបូងក្រោម 300 ms។",
-        ],
+      {
+        title: "Everything else",
+        says: "Full label",
+        text: "Then the rest of the label, one sentence at a time. Stop whenever you like.",
       },
+    ],
+    unsure:
+      "If the photo is too blurry, the app asks you to try again. It never guesses a dose.",
+  },
+  touch: {
+    title: "Count your cash without a sound",
+    lead: "Each kind of note has its own vibration, so you can check your change in a busy market and keep it private.",
+    hint: "Choose one to play it. You will hear a low hum, and some phones will vibrate too.",
+    slow: "The line moves slower than the real vibration.",
+    played: "Played",
+    patterns: {
+      small: { name: "Small riel notes", range: "50 to 2,000 riel", feel: "One short pulse" },
+      medium: { name: "Medium riel notes", range: "5,000 to 20,000 riel", feel: "Two short pulses" },
+      large: { name: "Large riel notes", range: "30,000 to 200,000 riel", feel: "Three short pulses" },
+      dollar: { name: "US dollars", range: "1 to 100 dollars", feel: "One long, one short" },
+      warning: { name: "Warning", range: "Blurry label or expired medicine", feel: "Three quick buzzes" },
+      ready: { name: "Ready", range: "The app is ready or has changed mode", feel: "One tiny tick" },
     },
-    accessibility: {
-      heading: "ការរចនាសម្រាប់ការប្រើប្រាស់ដោយមិនបាច់មើល",
-      intro:
-        "អាចបញ្ជាកម្មវិធីទាំងមូលដោយមិនបាច់រកម៉ឺនុយ។ រាល់សញ្ញាទាំងអស់មានទាំងសំឡេង និងចង្វាក់រំញ័រខុសគ្នាច្បាស់លាស់។",
-      gesturesTitle: "កាយវិការពេញអេក្រង់",
-      gestures: [
-        {
-          gesture: "អូសឆ្វេង / ស្តាំ",
-          action: "ប្តូរមុខងារ៖ លុយ ↔ ថ្នាំ ↔ ប្រវត្តិ និងកញ្ចប់ទិន្នន័យ",
-        },
-        {
-          gesture: "ប៉ះមួយដង (មុខងារថ្នាំ)",
-          action: "ចាប់ហ្វូកឹស បើកពិលស្វ័យប្រវត្តិបើងងឹត និងស្កេនស្លាកថ្នាំ",
-        },
-        {
-          gesture: "ប៉ះពីរដងកន្លែងណាក៏បាន",
-          action: "ស្តាប់ឡើងវិញនូវតម្លៃប្រាក់ ឬអត្ថបទដែលទើបអានចុងក្រោយ",
-        },
-        {
-          gesture: "ប៉ះម្រាមដៃ ៣ ព្រមគ្នា",
-          action: "បើក/បិទ មុខងាររំញ័រស្ងាត់សម្រាប់រាប់លុយនៅផ្សារ ឬម៉ាស៊ីន ATM",
-        },
-        {
-          gesture: "ប៊ូតុងសំឡេង ឡើង / ចុះ",
-          action: "ប្រើជាប៊ូតុងថតរូប ឬផ្អាក/បន្តការអានសំឡេង",
-        },
-      ],
-      hapticsTitle: "វចនានុក្រមចង្វាក់រំញ័រអន្តរកម្ម",
-      hapticsHint:
-        "ចុចលើព្រឹត្តិការណ៍ណាមួយ ដើម្បីមើលចង្វាក់មិល្លីវិនាទីពិតប្រាកដ (និងសាកល្បងរំញ័រលើទូរស័ព្ទដែលគាំទ្រ)។",
-      hapticsTestLabel: "សាកល្បងរំញ័រ",
-      hapticsSimulatedPrefix: "បានជ្រើសរើសចង្វាក់៖",
-      hapticsVibratedPrefix: "បានបញ្ចេញចង្វាក់រំញ័រ៖",
-      patterns: [
-        {
-          id: "ready",
-          event: "ប្រព័ន្ធរួចរាល់ / ប្តូរមុខងារ",
-          timingsMs: [0, 40],
-          tactile: "ញ័រខ្លីបំផុត ១ ដង",
-          meaning: "មុខងារចាប់ផ្តើម ឬហ្វូកឹសច្បាស់",
-          accent: "focus",
-        },
-        {
-          id: "small-khr",
-          event: "ប្រាក់រៀលតូច",
-          timingsMs: [0, 80],
-          tactile: "ញ័រខ្លី ១ ដង",
-          meaning: "៥០ ៛ ដល់ ២,០០០ ៛",
-          accent: "khr",
-        },
-        {
-          id: "med-khr",
-          event: "ប្រាក់រៀលមធ្យម",
-          timingsMs: [0, 80, 60, 80],
-          tactile: "ញ័រខ្លី ២ ដង",
-          meaning: "៥,០០០ ៛ ដល់ ២០,០០០ ៛",
-          accent: "khr",
-        },
-        {
-          id: "large-khr",
-          event: "ប្រាក់រៀលធំ",
-          timingsMs: [0, 80, 60, 80, 60, 80],
-          tactile: "ញ័រខ្លី ៣ ដង",
-          meaning: "៣០,០០០ ៛ ដល់ ២០០,០០០ ៛",
-          accent: "khr",
-        },
-        {
-          id: "usd",
-          event: "ក្រដាសប្រាក់ដុល្លារ",
-          timingsMs: [0, 200, 80, 60],
-          tactile: "ញ័រវែង ១ + ញ័រខ្លី ១",
-          meaning: "$1 ដល់ $100 USD",
-          accent: "usd",
-        },
-        {
-          id: "warn",
-          event: "ព្រមានរូបព្រាល / ផុតកំណត់",
-          timingsMs: [0, 50, 40, 50, 40, 50],
-          tactile: "ញ័រញាប់ ៣ ដង",
-          meaning: "អក្សរព្រាល ចាំងពន្លឺ ឬថ្នាំផុតកំណត់",
-          accent: "alert",
-        },
-      ],
+  },
+  gestures: {
+    title: "No buttons to hunt for",
+    lead: "The whole screen is the control.",
+    items: {
+      swipe: { title: "Swipe left or right", text: "Move between money, medicine, and history" },
+      tap: { title: "Tap once", text: "Scan a medicine label" },
+      double: { title: "Tap twice", text: "Hear the last result again" },
+      three: { title: "Tap with three fingers", text: "Switch to vibration only" },
+      volume: { title: "Press a volume button", text: "Take a photo, or pause the voice" },
     },
-    architecture: {
-      heading: "ទំហំកម្មវិធី និងគោលដៅដំណើរការក្រៅបណ្តាញ",
-      intro:
-        "ទំហំដំឡើងដំបូងតូច (~34 MB) ជាមួយកញ្ចប់សំឡេង និងរូបិយប័ណ្ណបន្ថែមដែលផ្ទៀងផ្ទាត់ដោយ SHA-256។",
-      tableCaption: "តារាងទំហំ និងបច្ចេកវិទ្យារបស់ ចក្ខុ",
-      columns: ["ផ្នែក", "បច្ចេកវិទ្យា", "គោលដៅទំហំ / ល្បឿន"],
-      rows: [
-        [
-          "កម្មវិធីគោល និង UI",
-          "Flutter + Riverpod + ពុម្ពអក្សរ Ubuntu & Kantumruy Pro",
-          "~18.0 MB មូលដ្ឋាន",
-        ],
-        [
-          "ម៉ូដែលស្កេនលុយ",
-          "INT8 MobileNetV3-Small / YOLO11n (ONNX Runtime)",
-          "~4.5 MB · 15–40 ms",
-        ],
-        [
-          "សំឡេងប្រាក់ .wav",
-          "ឯកសារសំឡេង .wav ២៥ ឃ្លីប (ខ្មែរ និងអង់គ្លេស)",
-          "~0.8 MB · 0 ms",
-        ],
-        [
-          "អានអក្សរ OCR មូលដ្ឋាន",
-          "Tesseract 5.5 tessdata_fast (khm + eng) + OpenCV",
-          "~9.2 MB · 0.8–1.5 វិនាទី",
-        ],
-        [
-          "ឃ្លាំងទិន្នន័យលើទូរស័ព្ទ",
-          "Drift / SQLite (scan_history, saved_medicines, offline_packs)",
-          "~1.5 MB · ក្រៅបណ្តាញ ១០០%",
-        ],
-        [
-          "កញ្ចប់សំឡេង Neural បន្ថែម",
-          "Sherpa-ONNX mms-tts-khm (~28 MB) & Piper EN (~18 MB)",
-          "ទាញយកតាមតម្រូវការ · SHA-256",
-        ],
-      ],
+  },
+  privacy: {
+    title: "It all stays on the phone",
+    lead: "What you buy, earn, and take for your health is your business.",
+    facts: [
+      { figure: "0", title: "photos kept or sent", text: "Pictures are checked on the phone and then thrown away." },
+      { figure: "4 of 5", title: "looks must agree", text: "The app names a note only when it is sure. Otherwise, it stays silent." },
+      { figure: "Free", title: "and open source", text: "Anyone can read the code and check what it does." },
+    ],
+    sizeTitle: "Small enough for a low-cost phone",
+    sizeLead: "The goal is a 34 MB app that runs well on phones costing $100 to $180.",
+    parts: {
+      app: "The app itself",
+      reading: "Khmer and English reading",
+      money: "Banknote recognition",
+      history: "Your history",
+      sounds: "Recorded voices",
     },
-    roadmap: {
-      heading: "ផែនទីបង្ហាញផ្លូវ និងការសហការជាមួយសហគមន៍",
-      intro:
-        "អភិវឌ្ឍដោយតម្លាភាព ជាមួយគម្រោងសាកល្បងផ្ទាល់នៅភ្នំពេញរួមជាមួយអង្គការ គ្រួសារថ្មី (Krousar Thmey) និង CDPO។",
-      phases: [
-        {
-          phase: "ដំណាក់កាល ០",
-          title: "រចនាសម្ព័ន្ធកម្មវិធី និងកាយវិការ",
-          status: "foundation",
-          statusLabel: "បានបង្កើត",
-          summary:
-            "ស្ថាបត្យកម្ម Clean Architecture ផ្ទៃ OLED ពណ៌ច្បាស់ ពុម្ពអក្សរ Ubuntu + Kantumruy Pro កាយវិការពេញអេក្រង់ និងវចនានុក្រមរំញ័រ។",
-        },
-        {
-          phase: "ដំណាក់កាល ១",
-          title: "សំណុំទិន្នន័យ KHR + USD និង INT8",
-          status: "planned",
-          statusLabel: "បន្ទាប់",
-          summary:
-            "ថតរូបក្រដាសប្រាក់ជាង ១២,០០០ សន្លឹក បង្វឹកម៉ូដែល PyTorch និងបម្លែងជា ONNX INT8។",
-        },
-        {
-          phase: "ដំណាក់កាល ២",
-          title: "ម៉ាស៊ីនស្កេនលុយផ្ទាល់ MVP",
-          status: "foundation",
-          statusLabel: "បំពង់ស្នូលរួចរាល់",
-          summary:
-            "តម្រង ៥ ហ្វ្រេម ល្បឿន 6–8 FPS ផ្អាកស្វ័យប្រវត្តិ ៤៥ វិនាទី ប៊ូតុងពិល និងចំណុចភ្ជាប់សំឡេង .wav។",
-        },
-        {
-          phase: "ដំណាក់កាល ៣",
-          title: "ម៉ាស៊ីនអានស្លាកថ្នាំ OCR",
-          status: "foundation",
-          statusLabel: "កម្មវិធីវិភាគ និង UI រួចរាល់",
-          summary:
-            "កម្មវិធីវិភាគកម្រិតប្រើ និងថ្ងៃផុតកំណត់ខ្មែរ/អង់គ្លេស ការពារអក្សរព្រាល <70% និងផ្ទាំងលទ្ធផលសុវត្ថិភាព។",
-        },
-        {
-          phase: "ដំណាក់កាល ៤",
-          title: "SQLite ការគ្រប់គ្រង RAM និង TTS",
-          status: "foundation",
-          statusLabel: "ប្រព័ន្ធស្នូលរួចរាល់",
-          summary:
-            "តារាង Drift SQLite ផ្ទាំងប្រវត្តិ និងកញ្ចប់ ប្រព័ន្ធ Mutual RAM Eviction ការផ្ទៀងផ្ទាត់ SHA-256 និងការបំបែកប្រយោគ TTS។",
-        },
-        {
-          phase: "ដំណាក់កាល ៥",
-          title: "សាកល្បងជាក់ស្តែង និងចេញផ្សាយ",
-          status: "planned",
-          statusLabel: "បន្ទាប់",
-          summary:
-            "វាស់ល្បឿនលើទូរស័ព្ទ $100–$180 សាកល្បងជាមួយសហគមន៍នៅភ្នំពេញ និងចេញផ្សាយលើ GitHub, F-Droid និង Google Play។",
-        },
-      ],
-    },
-    footer: {
-      disclaimerTitle: "សេចក្តីជូនដំណឹងសុវត្ថិភាពវេជ្ជសាស្ត្រ",
-      disclaimerBody:
-        "ចក្ខុ គឺជាឧបករណ៍ជំនួយក្នុងការអានប៉ុណ្ណោះ។ សូមផ្ទៀងផ្ទាត់វេជ្ជបញ្ជា កម្រិតប្រើប្រាស់ និងថ្ងៃផុតកំណត់ជានិច្ចជាមួយឱសថការី គ្រូពេទ្យ ឬអ្នកដែលទុកចិត្ត។",
-      openSourceNote: "ចក្ខុ (Chak-Khu) · បង្កើតឡើងដើម្បីភាពឯករាជ្យ និងសមភាពនៅកម្ពុជា។",
-      repoLink: "ឃ្លាំងកូដ GitHub",
-      specLink: "ឯកសារបច្ចេកទេស (PDF)",
-    },
+    voices: "Natural voices for reading labels will be an extra download: about 28 MB for Khmer and 18 MB for English.",
+  },
+  progress: {
+    title: "Where we are now",
+    lead: "The app's foundations are built and tested. What's missing is its eyes and its voice.",
+    states: { built: "Built", partly: "Partly built", next: "To do" },
+    steps: [
+      { state: "built", title: "An app you can use without looking", text: "Gestures, vibrations, and Khmer and English text." },
+      { state: "next", title: "Teach it Cambodian money", text: "More than 12,000 photos of real banknotes. The photo guide and training tools are ready." },
+      { state: "partly", title: "Live money reading", text: "The camera and safety checks work. They need the trained model." },
+      { state: "partly", title: "Medicine reading", text: "It can pick out names, doses, and dates from text. It still needs to read text from a photo." },
+      { state: "partly", title: "Voices and history", text: "Saving results on the phone works. The spoken voices are still to come." },
+      { state: "next", title: "Testing in Phnom Penh, then release", text: "We plan to test with blind and low-vision people, alongside Krousar Thmey and CDPO." },
+    ],
+  },
+  help: {
+    title: "Lend it your eyes",
+    lead: "The app learns by looking at real money. You don't need to write code to help.",
+    photos: { title: "Photograph banknotes", text: "Follow the guide to take useful photos of riel and dollars.", link: "Read the photo guide" },
+    ideas: { title: "Share what you need", text: "If you are blind or have low vision, tell us what would help most.", link: "Write to us on GitHub" },
+    code: { title: "Work on the app", text: "Mobile, machine learning, and Khmer speech all need people.", link: "See the code" },
+  },
+  footer: {
+    safetyTitle: "Always check your medicine",
+    safety:
+      "Chak-Khu helps with reading only. Confirm every medicine, dose, and expiry date with a pharmacist, a doctor, or someone you trust.",
+    spec: "Technical specification (PDF)",
+    made: "Chak-Khu (ចក្ខុ) means “eye”. Made for Cambodia.",
   },
 };
+
+export type Copy = typeof en;
+export type NoteId = keyof Copy["hero"]["notes"];
+export type PatternId = keyof Copy["touch"]["patterns"];
+
+const km: Copy = {
+  skipToContent: "រំលងទៅខ្លឹមសារសំខាន់",
+  languageSwitch: "English",
+  useLight: "ប្រើពណ៌ភ្លឺ",
+  useDark: "ប្រើពណ៌ងងឹត",
+  nav: {
+    label: "ម៉ឺនុយសំខាន់",
+    menu: "ម៉ឺនុយ",
+    close: "បិទ",
+    links: {
+      medicine: "ថ្នាំ",
+      touch: "រំញ័រ",
+      privacy: "ឯកជនភាព",
+      progress: "វឌ្ឍនភាព",
+      help: "ចូលរួមជួយ",
+    },
+  },
+  hero: {
+    // \u2060 keeps the words for "medicine label" on one line.
+    title: "ស្គាល់លុយ អានស្លាក\u2060ថ្នាំ ដោយខ្លួនឯង។",
+    lead: "ចក្ខុ (Chak-Khu) ជាកម្មវិធីឥតគិតថ្លៃ សម្រាប់ជនពិការភ្នែក និងអ្នកខ្សោយគំហើញនៅកម្ពុជា។ គ្រាន់តែតម្រង់ទូរស័ព្ទទៅក្រដាសប្រាក់ ឬប្រអប់ថ្នាំ វានឹងអានឱ្យស្តាប់។ មិនត្រូវការអ៊ីនធឺណិតទេ។",
+    status: "កំពុងអភិវឌ្ឍនៅឡើយ។ កម្មវិធីមិនទាន់អាចស្គាល់ក្រដាសប្រាក់ ឬអានស្លាកថ្នាំបានទេ។",
+    primary: "ចូលរួមជួយ",
+    secondary: "មើលកូដ",
+    demoTitle: "ជ្រើសរើសក្រដាសប្រាក់ ដើម្បីមើលរបៀបដែលវានឹងដំណើរការ",
+    demoNote: "ការបង្ហាញសាកល្បង ដោយប្រើរូបគំនូរក្រដាសប្រាក់។",
+    says: "កម្មវិធីនឹងនិយាយថា",
+    listen: "ស្តាប់",
+    notes: {
+      riel1000: { value: "១,០០០", unit: "រៀល" },
+      riel20000: { value: "២០,០០០", unit: "រៀល" },
+      riel50000: { value: "៥០,០០០", unit: "រៀល" },
+      dollar20: { value: "២០", unit: "ដុល្លារ" },
+    },
+  },
+  medicine: {
+    title: "ព័ត៌មានសំខាន់បំផុត អានមុនគេ",
+    lead: "ប្រអប់ថ្នាំមានអក្សរតូចៗជាច្រើន។ ចក្ខុនឹងអានតាមលំដាប់ដែលជួយឱ្យអ្នកមានសុវត្ថិភាព។",
+    boxLabel: "រូបគំនូរប្រអប់ថ្នាំ៖ Paracetamol 500 mg ផុតកំណត់ខែមីនា ឆ្នាំ២០២៨។",
+    steps: [
+      { title: "ឈ្មោះថ្នាំ", says: "Paracetamol", text: "ដំបូង ប្រាប់ថាអ្នកកំពុងកាន់ថ្នាំអ្វី។" },
+      { title: "កម្រិតថ្នាំ", says: "៥០០ មីលីក្រាម", text: "បន្ទាប់មក ប្រាប់កម្រិតថ្នាំក្នុងមួយគ្រាប់។" },
+      {
+        title: "ថ្ងៃផុតកំណត់",
+        says: "ផុតកំណត់ខែមីនា ឆ្នាំ២០២៨",
+        text: "អ្នកនឹងទទួលការព្រមាន ប្រសិនបើថ្នាំផុតកំណត់ ឬនឹងផុតកំណត់ក្នុងរយៈពេល ៣០ ថ្ងៃ។",
+      },
+      {
+        title: "ព័ត៌មានផ្សេងទៀត",
+        says: "ស្លាកទាំងមូល",
+        text: "ចុងក្រោយ អានអក្សរដែលនៅសល់ម្តងមួយប្រយោគ។ អ្នកអាចបញ្ឈប់ពេលណាក៏បាន។",
+      },
+    ],
+    unsure: "ប្រសិនបើរូបព្រាលពេក កម្មវិធីនឹងសុំឱ្យថតម្តងទៀត។ វាមិនទាយកម្រិតថ្នាំឡើយ។",
+  },
+  touch: {
+    title: "រាប់លុយ ដោយមិនបាច់បញ្ចេញសំឡេង",
+    lead: "ក្រដាសប្រាក់នីមួយៗមានចង្វាក់រំញ័រខុសគ្នា ដូច្នេះអ្នកអាចពិនិត្យលុយអាប់នៅផ្សារដោយមិនឱ្យអ្នកដទៃដឹង។",
+    hint: "ជ្រើសរើសមួយដើម្បីសាកល្បង។ អ្នកនឹងឮសំឡេងទាបៗ ហើយទូរស័ព្ទខ្លះនឹងញ័រផងដែរ។",
+    slow: "ខ្សែនេះផ្លាស់ទីយឺតជាងរំញ័រពិត។",
+    played: "បានសាកល្បង",
+    patterns: {
+      small: { name: "ប្រាក់រៀលតម្លៃតូច", range: "៥០ ដល់ ២,០០០ រៀល", feel: "ញ័រខ្លី ១ ដង" },
+      medium: { name: "ប្រាក់រៀលតម្លៃមធ្យម", range: "៥,០០០ ដល់ ២០,០០០ រៀល", feel: "ញ័រខ្លី ២ ដង" },
+      large: { name: "ប្រាក់រៀលតម្លៃធំ", range: "៣០,០០០ ដល់ ២០០,០០០ រៀល", feel: "ញ័រខ្លី ៣ ដង" },
+      dollar: { name: "ប្រាក់ដុល្លារ", range: "១ ដល់ ១០០ ដុល្លារ", feel: "ញ័រវែង ១ ខ្លី ១" },
+      warning: { name: "ការព្រមាន", range: "ស្លាកព្រាល ឬថ្នាំផុតកំណត់", feel: "ញ័រញាប់ ៣ ដង" },
+      ready: { name: "រួចរាល់", range: "កម្មវិធីរួចរាល់ ឬបានប្តូរមុខងារ", feel: "ញ័រខ្លីបំផុត ១ ដង" },
+    },
+  },
+  gestures: {
+    title: "មិនបាច់ស្វែងរកប៊ូតុង",
+    lead: "អេក្រង់ទាំងមូលគឺជាប៊ូតុងបញ្ជា។",
+    items: {
+      swipe: { title: "អូសឆ្វេង ឬស្តាំ", text: "ប្តូររវាងលុយ ថ្នាំ និងប្រវត្តិ" },
+      tap: { title: "ប៉ះមួយដង", text: "ស្កេនស្លាកថ្នាំ" },
+      double: { title: "ប៉ះពីរដង", text: "ស្តាប់លទ្ធផលចុងក្រោយម្តងទៀត" },
+      three: { title: "ប៉ះដោយម្រាមដៃបី", text: "ប្តូរទៅប្រើតែរំញ័រ" },
+      volume: { title: "ចុចប៊ូតុងសំឡេង", text: "ថតរូប ឬផ្អាកសំឡេងអាន" },
+    },
+  },
+  privacy: {
+    title: "អ្វីៗទាំងអស់នៅក្នុងទូរស័ព្ទ",
+    lead: "អ្វីដែលអ្នកទិញ រកបាន ឬថ្នាំដែលអ្នកលេប ជារឿងផ្ទាល់ខ្លួនរបស់អ្នក។",
+    facts: [
+      { figure: "០", title: "រូបថតដែលរក្សាទុក ឬផ្ញើចេញ", text: "រូបភាពត្រូវបានពិនិត្យក្នុងទូរស័ព្ទ រួចលុបចោល។" },
+      { figure: "៤ ក្នុង ៥", title: "ដងត្រូវដូចគ្នា", text: "កម្មវិធីប្រាប់តម្លៃលុយតែពេលវាប្រាកដ។ បើមិនប្រាកដ វានៅស្ងៀម។" },
+      { figure: "ឥតគិតថ្លៃ", title: "និងបើកកូដជាសាធារណៈ", text: "អ្នកណាក៏អាចមើលកូដ និងពិនិត្យអ្វីដែលវាធ្វើ។" },
+    ],
+    sizeTitle: "តូចល្មមសម្រាប់ទូរស័ព្ទតម្លៃសមរម្យ",
+    sizeLead: "គោលដៅគឺកម្មវិធីទំហំ 34 MB ដែលដំណើរការល្អលើទូរស័ព្ទតម្លៃ $100 ដល់ $180។",
+    parts: {
+      app: "កម្មវិធីគោល",
+      reading: "ការអានអក្សរខ្មែរ និងអង់គ្លេស",
+      money: "ការស្គាល់ក្រដាសប្រាក់",
+      history: "ប្រវត្តិរបស់អ្នក",
+      sounds: "សំឡេងថតទុក",
+    },
+    voices: "សំឡេងធម្មជាតិសម្រាប់អានស្លាក នឹងជាការទាញយកបន្ថែម៖ ប្រហែល 28 MB សម្រាប់ភាសាខ្មែរ និង 18 MB សម្រាប់ភាសាអង់គ្លេស។",
+  },
+  progress: {
+    title: "យើងធ្វើបានដល់ណាហើយ",
+    lead: "មូលដ្ឋានគ្រឹះរបស់កម្មវិធីត្រូវបានបង្កើត និងសាកល្បងរួចហើយ។ អ្វីដែលនៅខ្វះគឺភ្នែក និងសំឡេងរបស់វា។",
+    states: { built: "រួចរាល់", partly: "រួចមួយផ្នែក", next: "មិនទាន់ធ្វើ" },
+    steps: [
+      { state: "built", title: "កម្មវិធីដែលប្រើបានដោយមិនបាច់មើល", text: "កាយវិការ រំញ័រ និងអក្សរខ្មែរ និងអង់គ្លេស។" },
+      { state: "next", title: "បង្រៀនវាឱ្យស្គាល់លុយកម្ពុជា", text: "ត្រូវការរូបថតក្រដាសប្រាក់ពិតជាង ១២,០០០ សន្លឹក។ មគ្គុទ្ទេសក៍ថតរូប និងឧបករណ៍បង្វឹករួចរាល់ហើយ។" },
+      { state: "partly", title: "ការអានលុយផ្ទាល់", text: "កាមេរ៉ា និងការត្រួតពិនិត្យសុវត្ថិភាពដំណើរការហើយ។ នៅខ្វះម៉ូដែលដែលបានបង្វឹក។" },
+      { state: "partly", title: "ការអានស្លាកថ្នាំ", text: "វាអាចរកឈ្មោះ កម្រិតថ្នាំ និងថ្ងៃផុតកំណត់ពីអក្សរ។ វាមិនទាន់អាចអានអក្សរពីរូបថតបានទេ។" },
+      { state: "partly", title: "សំឡេង និងប្រវត្តិ", text: "ការរក្សាទុកលទ្ធផលក្នុងទូរស័ព្ទដំណើរការហើយ។ សំឡេងអាននឹងមកតាមក្រោយ។" },
+      { state: "next", title: "សាកល្បងនៅភ្នំពេញ រួចចេញផ្សាយ", text: "យើងគ្រោងសាកល្បងជាមួយជនពិការភ្នែក និងអ្នកខ្សោយគំហើញ រួមជាមួយអង្គការគ្រួសារថ្មី និង CDPO។" },
+    ],
+  },
+  help: {
+    title: "ជួយធ្វើជាភ្នែករបស់វា",
+    lead: "កម្មវិធីរៀនដោយមើលលុយពិត។ អ្នកអាចជួយបាន ទោះមិនចេះសរសេរកូដក៏ដោយ។",
+    photos: { title: "ថតរូបក្រដាសប្រាក់", text: "ធ្វើតាមមគ្គុទ្ទេសក៍ ដើម្បីថតរូបប្រាក់រៀល និងដុល្លារឱ្យបានល្អ។", link: "អានមគ្គុទ្ទេសក៍ថតរូប" },
+    ideas: { title: "ប្រាប់ពីតម្រូវការរបស់អ្នក", text: "ប្រសិនបើអ្នកពិការភ្នែក ឬខ្សោយគំហើញ សូមប្រាប់យើងថាអ្វីជួយអ្នកបានច្រើនបំផុត។", link: "សរសេរមកយើងនៅលើ GitHub" },
+    code: { title: "ជួយបង្កើតកម្មវិធី", text: "យើងត្រូវការអ្នកជួយផ្នែកកម្មវិធីទូរស័ព្ទ AI និងសំឡេងខ្មែរ។", link: "មើលកូដ" },
+  },
+  footer: {
+    safetyTitle: "សូមពិនិត្យថ្នាំរបស់អ្នកជានិច្ច",
+    safety:
+      "ចក្ខុជួយតែក្នុងការអានប៉ុណ្ណោះ។ សូមផ្ទៀងផ្ទាត់ថ្នាំ កម្រិតប្រើ និងថ្ងៃផុតកំណត់ ជាមួយឱសថការី គ្រូពេទ្យ ឬអ្នកដែលអ្នកទុកចិត្ត។",
+    spec: "ឯកសារបច្ចេកទេស (PDF)",
+    made: "ចក្ខុ (Chak-Khu) មានន័យថា «ភ្នែក»។ បង្កើតឡើងសម្រាប់កម្ពុជា។",
+  },
+};
+
+export const CONTENT: Record<Locale, Copy> = { en, km };
+
+/** Vibration timings from the mobile app: wait, buzz, wait, buzz, in milliseconds. */
+export const PATTERNS: Record<PatternId, number[]> = {
+  small: [0, 80],
+  medium: [0, 80, 60, 80],
+  large: [0, 80, 60, 80, 60, 80],
+  dollar: [0, 200, 80, 60],
+  warning: [0, 50, 40, 50, 40, 50],
+  ready: [0, 40],
+};
+
+export const NOTES: Record<
+  NoteId,
+  { numeral: string; sign: string; from: string; to: string; ink: string; pattern: PatternId }
+> = {
+  riel50000: { numeral: "50000", sign: "៛", from: "#f3c9a0", to: "#c9683f", ink: "#4a1c0c", pattern: "large" },
+  riel20000: { numeral: "20000", sign: "៛", from: "#f6c3cf", to: "#b84a70", ink: "#4b0f28", pattern: "medium" },
+  riel1000: { numeral: "1000", sign: "៛", from: "#c9dcf6", to: "#5f8fd0", ink: "#102f5c", pattern: "small" },
+  dollar20: { numeral: "20", sign: "$", from: "#dfe6cf", to: "#8fa77c", ink: "#1f3320", pattern: "dollar" },
+};
+
+/** Size targets in megabytes, from the technical specification. */
+export const SIZE_PARTS: { id: keyof Copy["privacy"]["parts"]; size: number }[] = [
+  { id: "app", size: 18 },
+  { id: "reading", size: 9.2 },
+  { id: "money", size: 4.5 },
+  { id: "history", size: 1.5 },
+  { id: "sounds", size: 0.8 },
+];

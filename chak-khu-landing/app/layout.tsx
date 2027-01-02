@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { THEME_SCRIPT } from "./lib/theme-script";
 import "./globals.css";
 
 const ubuntu = localFont({
@@ -27,11 +28,11 @@ const kantumruyPro = localFont({
 export const metadata: Metadata = {
   title: "Chak-Khu (ចក្ខុ) — Offline Currency & Medicine Reader for Cambodia",
   description:
-    "100% offline, open-source, blind-first mobile accessibility reader for Cambodian Riel (KHR), US Dollars (USD), and Khmer/English medicine labels.",
+    "A free, offline app being built to help blind and low-vision people in Cambodia know their money and read medicine labels, in Khmer and English.",
   openGraph: {
     title: "Chak-Khu (ចក្ខុ) — Offline Accessibility Reader",
     description:
-      "Zero-cloud, Khmer-first mobile reader for banknotes and medicine labels engineered for budget Android and iOS devices.",
+      "A free, offline app being built to help blind and low-vision people in Cambodia know their money and read medicine labels.",
     type: "website",
   },
 };
@@ -40,9 +41,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${ubuntu.variable} ${kantumruyPro.variable} h-full antialiased`}
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${ubuntu.variable} ${kantumruyPro.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-black text-white">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
         {children}
       </body>
     </html>
