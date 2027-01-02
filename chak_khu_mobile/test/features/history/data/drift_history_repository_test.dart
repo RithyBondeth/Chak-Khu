@@ -64,8 +64,8 @@ void main() {
       final saved = await repository.watchSavedMedicines().first;
       expect(saved, hasLength(1));
       expect(saved.single.drugName, 'Paracetamol');
-      expect(saved.single.dosageLabel, '500 mg');
-      expect(saved.single.expiryLabel, 'EXP 08/2027');
+      expect(saved.single.dosage, '500 mg');
+      expect(saved.single.expiryDate, 'EXP 08/2027');
 
       await repository.deleteSavedMedicine(id);
       expect(await repository.watchSavedMedicines().first, isEmpty);

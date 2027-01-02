@@ -6,6 +6,11 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>km</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Chak-Khu</string>
 	<key>CFBundleExecutable</key>
@@ -25,7 +30,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Chak-Khu uses the camera to read banknotes on this device.</string>
+	<string>ចក្ខុប្រើកាមេរ៉ាដើម្បីអានក្រដាសប្រាក់នៅក្នុងទូរស័ព្ទនេះ។ Chak-Khu uses the camera to read banknotes on this device.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

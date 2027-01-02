@@ -13,6 +13,7 @@ The mobile app cannot recognise banknotes, read labels, or produce its own speec
 | History | Scans, saved medicines, and pack list stored on the device in SQLite | Encryption of stored data |
 | Speech | Clause splitting and playback queue, not used by any screen yet | Voice engine, audio player |
 | Offline packs | Manifest parsing and SHA-256 verification, not used by any screen yet | Download and installation |
+| Languages | English and Khmer text and announcements, with a remembered language switch | Review of the Khmer wording by a fluent speaker |
 | Accessibility | Swipe, double-tap, and three-finger gestures; haptic patterns; discreet mode | Testing with TalkBack, VoiceOver, and blind and low-vision users |
 
 ## Repository layout

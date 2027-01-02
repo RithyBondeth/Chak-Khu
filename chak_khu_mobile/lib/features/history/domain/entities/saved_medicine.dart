@@ -17,9 +17,6 @@ class SavedMedicine {
   final String? audioNotePath;
   final DateTime updatedAt;
 
-  String get dosageLabel => dosage ?? 'Dosage not detected';
-  String get expiryLabel => expiryDate ?? 'Expiry not detected';
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

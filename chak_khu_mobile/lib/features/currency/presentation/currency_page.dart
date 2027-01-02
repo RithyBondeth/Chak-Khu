@@ -7,10 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/accessibility/accessibility_state.dart';
 import '../../../core/accessibility/haptic_service.dart';
 import '../../../core/accessibility/semantics_announcer.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/language_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../history/domain/entities/scan_record.dart';
 import '../../history/history_dependencies.dart';
-import '../application/errors/currency_camera_failure.dart';
 import '../application/services/currency_live_scanner.dart';
 import '../currency_dependencies.dart';
 import '../data/camera/currency_camera_service.dart';
@@ -19,6 +20,7 @@ import '../domain/entities/banknote_image.dart';
 import '../domain/entities/banknote_recognition.dart';
 import '../domain/services/currency_soundboard.dart';
 import '../domain/services/temporal_smoothing_filter.dart';
+import 'currency_text.dart';
 
 class CurrencyPage extends ConsumerStatefulWidget {
   const CurrencyPage({this.isActive = true, super.key});
@@ -33,8 +35,8 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     with WidgetsBindingObserver {
   late final CurrencyCameraService _cameraService;
   CameraController? _controller;
-  String? _cameraError;
-  String? _scanMessage;
+  LocalizedText? _cameraError;
+  LocalizedText? _scanMessage;
   BanknoteRecognized? _lastRecognized;
   bool _initializing = false;
   bool _capturing = false;
@@ -44,6 +46,8 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   bool _idleSuspended = false;
   bool _modelUnavailable = false;
   int _cameraRequest = 0;
+
+  AppStrings get _strings => ref.read(appStringsProvider);
 
   @override
   void initState() {
@@ -102,7 +106,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     } on Object catch (error) {
       if (!mounted || request != _cameraRequest) return;
       setState(() {
-        _cameraError = _cameraErrorMessage(error);
+        _cameraError = (strings) => strings.cameraError(error);
         _initializing = false;
         _controller = null;
         _torchOn = false;
@@ -160,9 +164,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
       case CurrencyLiveScanOutcomeType.modelUnavailable:
         setState(() {
           _modelUnavailable = true;
-          _scanMessage =
-              'Live scanning is off because the on-device currency model is '
-              'not installed yet.';
+          _scanMessage = (strings) => strings.liveScanningOff;
         });
         await _cameraService.stopFrames();
       case CurrencyLiveScanOutcomeType.suspended:
@@ -187,14 +189,13 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     // Keep it short: a held note is announced again after each cooldown.
     _dispatchRecognitionFeedback(
       result,
-      '${announcement.banknote.spokenLabel}.',
+      _strings.banknoteSentence(announcement.banknote),
       saveToHistory: !announcement.isRepeat,
     );
   }
 
   Future<void> _suspendWhenIdle() async {
-    const message =
-        'Scanning paused to save battery. Tap the screen to resume.';
+    final message = _strings.scanningPausedAnnouncement;
     setState(() => _idleSuspended = true);
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
@@ -213,7 +214,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     final enabled = await _cameraService.setTorchEnabled(!_torchOn);
     if (!mounted) return;
     setState(() => _torchOn = enabled);
-    final message = enabled ? 'Flashlight on.' : 'Flashlight off.';
+    final message = enabled ? _strings.flashlightOn : _strings.flashlightOff;
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
@@ -223,31 +224,13 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     }
   }
 
-  String _cameraErrorMessage(Object error) {
-    if (error is CurrencyCameraFailure) {
-      return switch (error.reason) {
-        CurrencyCameraFailureReason.noCamera =>
-          'This device does not have an available camera.',
-        CurrencyCameraFailureReason.permissionDenied =>
-          'Camera access was denied. Allow camera access in device settings to scan a banknote.',
-        CurrencyCameraFailureReason.permissionPreviouslyDenied =>
-          'Camera access is off. Allow it in device settings to scan a banknote.',
-        CurrencyCameraFailureReason.accessRestricted =>
-          'Camera access is restricted on this device.',
-        CurrencyCameraFailureReason.unavailable =>
-          'The camera could not be started. Check camera access and try again.',
-      };
-    }
-    return 'The camera could not be started. Check camera access and try again.';
-  }
-
   Future<void> _captureAndRecognize() async {
     if (_capturing || _controller?.value.isInitialized != true) return;
     final request = _cameraRequest;
     Banknote? announced;
     setState(() {
       _capturing = true;
-      _scanMessage = 'Capturing a frame for local recognition.';
+      _scanMessage = (strings) => strings.capturing;
     });
 
     try {
@@ -258,19 +241,18 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
         BanknoteImage.encoded(imageBytes),
       );
       if (!mounted) return;
-      final message = _recognitionMessage(result);
       setState(() {
-        _scanMessage = message;
+        _scanMessage = (strings) => strings.recognition(result);
         if (result is BanknoteRecognized) {
           _lastRecognized = result;
           announced = result.banknote;
         }
       });
-      _dispatchRecognitionFeedback(result, message);
+      _dispatchRecognitionFeedback(result, _strings.recognition(result));
     } on Object {
       if (!mounted) return;
-      const message = 'The image could not be read. Please try again.';
-      setState(() => _scanMessage = message);
+      setState(() => _scanMessage = (strings) => strings.imageUnreadable);
+      final message = _strings.imageUnreadable;
       ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
       unawaited(
         ref.read(hapticServiceProvider).trigger(HapticEvent.framingWarning),
@@ -325,7 +307,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   void _repeatLastRecognized() {
     final recognized = _lastRecognized;
     if (recognized == null) return;
-    final message = _recognitionMessage(recognized);
+    final message = _strings.recognition(recognized);
     unawaited(
       ref.read(currencySoundboardProvider).playBanknote(recognized.banknote),
     );
@@ -348,15 +330,6 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     }
   }
 
-  String _recognitionMessage(BanknoteRecognition result) => switch (result) {
-    BanknoteRecognized(:final banknote, :final confidence) =>
-      '${banknote.spokenLabel}. Confidence ${(confidence * 100).round()} percent.',
-    BanknoteNotRecognized() =>
-      'No banknote was recognized. Place the full note in the frame and try again.',
-    CurrencyModelUnavailable() =>
-      'The photo was captured, but the on-device currency model is not installed yet. No denomination was guessed.',
-  };
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -369,6 +342,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     final controller = _controller;
     final textTheme = Theme.of(context).textTheme;
     final lastRecognized = _lastRecognized;
+    final strings = ref.watch(appStringsProvider);
 
     return SafeArea(
       top: false,
@@ -391,10 +365,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                     children: [
                       Expanded(
                         child: Text(
-                          'CURRENCY · លុយ',
+                          strings.currencyEyebrow,
                           style: textTheme.labelLarge?.copyWith(
                             color: AppColors.currency,
-                            letterSpacing: 1.2,
+                            letterSpacing: strings.letterSpacing(1.2),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -403,13 +377,13 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                         button: true,
                         toggled: _torchOn,
                         label: _torchOn
-                            ? 'Flashlight on. Double tap to turn off.'
-                            : 'Flashlight off. Double tap to turn on.',
+                            ? strings.flashlightOnLabel
+                            : strings.flashlightOffLabel,
                         child: IconButton(
                           onPressed: controller != null ? _toggleTorch : null,
                           tooltip: _torchOn
-                              ? 'Turn off flashlight'
-                              : 'Turn on flashlight',
+                              ? strings.turnOffFlashlight
+                              : strings.turnOnFlashlight,
                           constraints: const BoxConstraints(
                             minWidth: 64,
                             minHeight: 64,
@@ -429,7 +403,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                   Semantics(
                     header: true,
                     child: Text(
-                      'Scan Cambodian riel or US dollars',
+                      strings.currencyTitle,
                       style: textTheme.headlineSmall?.copyWith(
                         color: AppColors.text,
                         height: 1.25,
@@ -439,18 +413,19 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Keep the whole banknote inside the frame.',
+                    strings.currencyHint,
                     style: textTheme.bodyLarge?.copyWith(
                       color: AppColors.secondaryText,
                       height: 1.5,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _cameraPanel(context, controller),
+                  _cameraPanel(context, controller, strings),
                   const SizedBox(height: 16),
                   if (lastRecognized != null) ...[
                     _DenominationResultBanner(
                       recognized: lastRecognized,
+                      strings: strings,
                       onRepeat: _repeatLastRecognized,
                     ),
                     const SizedBox(height: 16),
@@ -471,7 +446,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                             )
                           : const Icon(Icons.camera_alt_outlined, size: 26),
                       label: Text(
-                        _capturing ? 'Checking…' : 'Check banknote',
+                        _capturing ? strings.checking : strings.checkBanknote,
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -483,10 +458,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      _scanMessage ??
+                      _scanMessage?.call(strings) ??
                           (_liveScanning
-                              ? 'Live scanning is on. Images stay on this device and are not saved.'
-                              : 'The captured photo stays on this device and is discarded after the check.'),
+                              ? strings.liveScanningOn
+                              : strings.photoStaysOnDevice),
                       style: textTheme.bodyMedium?.copyWith(
                         color: _scanMessage == null
                             ? AppColors.secondaryText
@@ -504,13 +479,19 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     );
   }
 
-  Widget _cameraPanel(BuildContext context, CameraController? controller) {
+  Widget _cameraPanel(
+    BuildContext context,
+    CameraController? controller,
+    AppStrings strings,
+  ) {
     final textTheme = Theme.of(context).textTheme;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 300,
+        // Messages may need more room than the preview with large text.
+        height: controller?.value.isInitialized == true ? 300 : null,
+        constraints: const BoxConstraints(minHeight: 300),
         width: double.infinity,
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -519,7 +500,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
         ),
         child: controller != null && controller.value.isInitialized
             ? Semantics(
-                label: 'Live camera preview. Images stay on this device.',
+                label: strings.cameraPreview,
                 child: Center(
                   child: CameraPreview(
                     controller,
@@ -537,7 +518,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                         const CircularProgressIndicator(color: AppColors.focus),
                         const SizedBox(height: 16),
                         Text(
-                          'Preparing camera…',
+                          strings.preparingCamera,
                           style: textTheme.bodyLarge,
                           textAlign: TextAlign.center,
                         ),
@@ -553,10 +534,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _cameraError ??
+                          _cameraError?.call(strings) ??
                               (_idleSuspended
-                                  ? 'Scanning paused to save battery.'
-                                  : 'Camera is paused.'),
+                                  ? strings.scanningPaused
+                                  : strings.cameraPaused),
                           style: textTheme.bodyLarge?.copyWith(height: 1.45),
                           textAlign: TextAlign.center,
                         ),
@@ -568,8 +549,8 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                             icon: const Icon(Icons.refresh),
                             label: Text(
                               _idleSuspended
-                                  ? 'Resume scanning'
-                                  : 'Try camera again',
+                                  ? strings.resumeScanning
+                                  : strings.tryCameraAgain,
                             ),
                           ),
                         ),
@@ -603,10 +584,12 @@ class _FramingOverlay extends StatelessWidget {
 class _DenominationResultBanner extends StatelessWidget {
   const _DenominationResultBanner({
     required this.recognized,
+    required this.strings,
     required this.onRepeat,
   });
 
   final BanknoteRecognized recognized;
+  final AppStrings strings;
   final VoidCallback onRepeat;
 
   @override
@@ -618,7 +601,7 @@ class _DenominationResultBanner extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '${banknote.spokenLabel}. Confidence $confidencePct percent.',
+      label: strings.recognition(recognized),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
@@ -640,25 +623,28 @@ class _DenominationResultBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isKhr ? 'KHR · រៀល' : 'USD · ដុល្លារ',
+                      isKhr ? strings.rielBadge : strings.usDollarBadge,
                       style: TextStyle(
                         color: badgeColor,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
+                        letterSpacing: strings.letterSpacing(1.1),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // An amount split over two lines could be misread.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        banknote.displayLabel,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.displayLarge
+                            ?.copyWith(fontSize: 44, color: AppColors.text),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      banknote.displayLabel,
-                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                        fontSize: 44,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$confidencePct% confidence',
+                      strings.confidenceShown(confidencePct),
                       style: const TextStyle(
                         color: AppColors.secondaryText,
                         fontSize: 16,
@@ -667,12 +653,13 @@ class _DenominationResultBanner extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               SizedBox(
                 height: 64,
                 child: OutlinedButton.icon(
                   onPressed: onRepeat,
                   icon: const Icon(Icons.volume_up_outlined),
-                  label: const Text('Repeat'),
+                  label: Text(strings.repeat),
                 ),
               ),
             ],

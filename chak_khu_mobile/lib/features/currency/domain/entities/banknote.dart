@@ -15,12 +15,6 @@ class Banknote {
     CurrencyCode.khr => BanknoteHapticTier.largeKhr,
   };
 
-  String get spokenLabel => switch (currency) {
-    CurrencyCode.khr => '$denomination Cambodian riel',
-    CurrencyCode.usd =>
-      denomination == 1 ? '1 US dollar' : '$denomination US dollars',
-  };
-
   String get displayLabel => switch (currency) {
     CurrencyCode.khr => '${_formatWithCommas(denomination)} ៛',
     CurrencyCode.usd => '\$${_formatWithCommas(denomination)}',

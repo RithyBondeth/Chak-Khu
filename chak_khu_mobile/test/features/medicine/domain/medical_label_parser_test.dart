@@ -12,10 +12,6 @@ void main() {
         0.69,
       );
       expect(lowConfidence, isA<MedicineScanUnclear>());
-      expect(
-        (lowConfidence as MedicineScanUnclear).message,
-        MedicalLabelParser.unclearMessage,
-      );
 
       final empty = parser.parse('   \n  ', 0.95);
       expect(empty, isA<MedicineScanUnclear>());
@@ -82,10 +78,6 @@ void main() {
           expiryDate: DateTime(2026, 12, 31),
         );
         expect(past.expiryAlertLevel(now), ExpiryAlertLevel.expired);
-        expect(
-          past.spokenSummary(now),
-          contains('Warning: expired medication'),
-        );
 
         final soon = ParsedMedicine(
           drugName: 'B',
@@ -95,7 +87,6 @@ void main() {
           expiryDate: DateTime(2027, 1, 20),
         );
         expect(soon.expiryAlertLevel(now), ExpiryAlertLevel.expiringSoon);
-        expect(soon.spokenSummary(now), contains('expires within 30 days'));
 
         final safe = ParsedMedicine(
           drugName: 'C',
@@ -105,7 +96,6 @@ void main() {
           expiryDate: DateTime(2027, 8, 31),
         );
         expect(safe.expiryAlertLevel(now), ExpiryAlertLevel.safe);
-        expect(safe.spokenSummary(now), contains('pharmacist or doctor'));
       },
     );
   });

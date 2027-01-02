@@ -9,11 +9,8 @@ void main() {
       const usd20 = Banknote(currency: CurrencyCode.usd, denomination: 20);
 
       expect(riel50k.displayLabel, '50,000 ៛');
-      expect(riel50k.spokenLabel, '50000 Cambodian riel');
       expect(usd1.displayLabel, r'$1');
-      expect(usd1.spokenLabel, '1 US dollar');
       expect(usd20.displayLabel, r'$20');
-      expect(usd20.spokenLabel, '20 US dollars');
     });
 
     test('maps denominations to specification haptic tiers', () {
@@ -57,7 +54,10 @@ void main() {
         BanknoteHapticTier.largeKhr,
       );
       expect(
-        const Banknote(currency: CurrencyCode.usd, denomination: 100).hapticTier,
+        const Banknote(
+          currency: CurrencyCode.usd,
+          denomination: 100,
+        ).hapticTier,
         BanknoteHapticTier.usd,
       );
     });

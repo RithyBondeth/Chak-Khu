@@ -58,7 +58,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Scan Label · ស្កេនស្លាក'));
+      await tester.tap(find.text('Scan Label'));
       await tester.pumpAndSettle();
 
       expect(
@@ -66,7 +66,10 @@ void main() {
         findsOneWidget,
       );
       expect(announcer.announcements.last, contains('pharmacist or doctor'));
-      expect(haptics.playedPatterns.last, kHapticPatterns[HapticEvent.systemReady]);
+      expect(
+        haptics.playedPatterns.last,
+        kHapticPatterns[HapticEvent.systemReady],
+      );
     });
 
     testWidgets(
@@ -100,7 +103,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('Scan Label · ស្កេនស្លាក'));
+        await tester.tap(find.text('Scan Label'));
         await tester.pumpAndSettle();
 
         expect(find.text('Paracetamol'), findsOneWidget);

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/accessibility/accessibility_state.dart';
 import '../../../core/accessibility/haptic_service.dart';
 import '../../../core/accessibility/semantics_announcer.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/language_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/entities/offline_pack.dart';
 import '../domain/entities/saved_medicine.dart';
@@ -28,13 +30,16 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
-      unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final strings = ref.watch(appStringsProvider);
     final scansAsync = ref.watch(recentScansProvider);
     final medicinesAsync = ref.watch(savedMedicinesProvider);
     final packsAsync = ref.watch(offlinePacksProvider);
@@ -47,10 +52,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'HISTORY & PACKS · ប្រវត្តិ',
+              strings.historyEyebrow,
               style: textTheme.labelLarge?.copyWith(
                 color: AppColors.focus,
-                letterSpacing: 1.2,
+                letterSpacing: strings.letterSpacing(1.2),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -58,7 +63,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             Semantics(
               header: true,
               child: Text(
-                'Your recent reads',
+                strings.historyTitle,
                 style: textTheme.headlineMedium?.copyWith(
                   color: AppColors.text,
                   height: 1.35,
@@ -71,19 +76,19 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               children: [
                 _tabButton(
                   tab: _HistoryTab.scans,
-                  label: 'Scans',
+                  label: strings.scansTab,
                   count: scansAsync.valueOrNull?.length,
                 ),
                 const SizedBox(width: 8),
                 _tabButton(
                   tab: _HistoryTab.medicines,
-                  label: 'Medicines',
+                  label: strings.medicinesTab,
                   count: medicinesAsync.valueOrNull?.length,
                 ),
                 const SizedBox(width: 8),
                 _tabButton(
                   tab: _HistoryTab.packs,
-                  label: 'Packs',
+                  label: strings.packsTab,
                   count: packsAsync.valueOrNull?.length,
                 ),
               ],
@@ -91,9 +96,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             const SizedBox(height: 16),
             Expanded(
               child: switch (_tab) {
-                _HistoryTab.scans => _buildScansList(scansAsync),
-                _HistoryTab.medicines => _buildMedicinesList(medicinesAsync),
-                _HistoryTab.packs => _buildPacksList(packsAsync),
+                _HistoryTab.scans => _buildScansList(scansAsync, strings),
+                _HistoryTab.medicines => _buildMedicinesList(
+                  medicinesAsync,
+                  strings,
+                ),
+                _HistoryTab.packs => _buildPacksList(packsAsync, strings),
               },
             ),
           ],
@@ -134,21 +142,23 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  Widget _buildScansList(AsyncValue<List<ScanRecord>> asyncScans) {
+  Widget _buildScansList(
+    AsyncValue<List<ScanRecord>> asyncScans,
+    AppStrings strings,
+  ) {
     return asyncScans.when(
-      loading: () => _loadingCard('Loading scan history…'),
+      loading: () => _loadingCard(strings.loadingScans, strings),
       error: (_, _) => _emptyCard(
         icon: Icons.storage_outlined,
-        title: 'Local storage unavailable',
-        details: 'Scan history could not be opened on this platform.',
+        title: strings.storageUnavailable,
+        details: strings.scansUnavailable,
       ),
       data: (scans) {
         if (scans.isEmpty) {
           return _emptyCard(
             icon: Icons.history_outlined,
-            title: 'No scans saved yet',
-            details:
-                'Recognized banknotes and scanned medicine labels are stored locally on this device.',
+            title: strings.noScans,
+            details: strings.noScansDetails,
           );
         }
         return Column(
@@ -158,10 +168,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               child: TextButton.icon(
                 onPressed: () async {
                   await ref.read(historyRepositoryProvider).clearScans();
-                  _announce('Scan history cleared.');
+                  _announce(strings.historyCleared);
                 },
                 icon: const Icon(Icons.delete_sweep_outlined),
-                label: const Text('Clear all'),
+                label: Text(strings.clearAll),
               ),
             ),
             Expanded(
@@ -174,14 +184,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   final accent = isCurrency
                       ? AppColors.currency
                       : AppColors.medicine;
+                  final summary = strings.storedText(scan.parsedSummary);
                   final confidencePct = (scan.confidence * 100).round();
 
                   return Card(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
                       onTap: () => _announce(
-                        '${isCurrency ? 'Currency' : 'Medicine'} scan: '
-                        '${scan.parsedSummary}. Confidence $confidencePct percent.',
+                        '${isCurrency ? strings.currencyScan(summary) : strings.medicineScan(summary)} '
+                        '${strings.confidenceSpoken(confidencePct)}',
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
@@ -200,7 +211,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    scan.parsedSummary,
+                                    summary,
                                     style: const TextStyle(
                                       color: AppColors.text,
                                       fontSize: 20,
@@ -210,7 +221,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '${isCurrency ? 'Currency' : 'Medicine'} · $confidencePct% confidence',
+                                    '${isCurrency ? strings.currency : strings.medicine} · ${strings.confidenceShown(confidencePct)}',
                                     style: const TextStyle(
                                       color: AppColors.secondaryText,
                                       fontSize: 15,
@@ -223,7 +234,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                               onPressed: () => ref
                                   .read(historyRepositoryProvider)
                                   .deleteScan(scan.id),
-                              tooltip: 'Delete scan',
+                              tooltip: strings.deleteScan,
                               constraints: const BoxConstraints(
                                 minWidth: 56,
                                 minHeight: 56,
@@ -247,21 +258,23 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  Widget _buildMedicinesList(AsyncValue<List<SavedMedicine>> asyncMedicines) {
+  Widget _buildMedicinesList(
+    AsyncValue<List<SavedMedicine>> asyncMedicines,
+    AppStrings strings,
+  ) {
     return asyncMedicines.when(
-      loading: () => _loadingCard('Loading saved medicines…'),
+      loading: () => _loadingCard(strings.loadingMedicines, strings),
       error: (_, _) => _emptyCard(
         icon: Icons.storage_outlined,
-        title: 'Local storage unavailable',
-        details: 'Saved medicines could not be opened on this platform.',
+        title: strings.storageUnavailable,
+        details: strings.medicinesUnavailable,
       ),
       data: (medicines) {
         if (medicines.isEmpty) {
           return _emptyCard(
             icon: Icons.medication_outlined,
-            title: 'No medicines saved',
-            details:
-                'Tap Save on any scanned medicine result sheet to keep it here for quick offline review.',
+            title: strings.noMedicines,
+            details: strings.noMedicinesDetails,
           );
         }
         return ListView.separated(
@@ -269,12 +282,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final med = medicines[index];
+            final name = strings.storedText(med.drugName);
+            final dosage = med.dosage ?? strings.dosageNotDetected;
+            final expiry = med.expiryDate ?? strings.expiryNotDetected;
+            final stop = strings.fullStop;
             return Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => _announce(
-                  '${med.drugName}. ${med.dosageLabel}. ${med.expiryLabel}.',
-                ),
+                onTap: () => _announce('$name$stop $dosage$stop $expiry$stop'),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -290,7 +305,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              med.drugName,
+                              name,
                               style: const TextStyle(
                                 color: AppColors.text,
                                 fontSize: 20,
@@ -300,7 +315,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${med.dosageLabel} · ${med.expiryLabel}',
+                              '$dosage · $expiry',
                               style: const TextStyle(
                                 color: AppColors.secondaryText,
                                 fontSize: 16,
@@ -313,7 +328,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         onPressed: () => ref
                             .read(historyRepositoryProvider)
                             .deleteSavedMedicine(med.id),
-                        tooltip: 'Delete saved medicine',
+                        tooltip: strings.deleteMedicine,
                         constraints: const BoxConstraints(
                           minWidth: 56,
                           minHeight: 56,
@@ -334,21 +349,23 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  Widget _buildPacksList(AsyncValue<List<OfflinePack>> asyncPacks) {
+  Widget _buildPacksList(
+    AsyncValue<List<OfflinePack>> asyncPacks,
+    AppStrings strings,
+  ) {
     return asyncPacks.when(
-      loading: () => _loadingCard('Loading offline packs…'),
+      loading: () => _loadingCard(strings.loadingPacks, strings),
       error: (_, _) => _emptyCard(
         icon: Icons.storage_outlined,
-        title: 'Local storage unavailable',
-        details: 'Offline pack registry could not be opened on this platform.',
+        title: strings.storageUnavailable,
+        details: strings.packsUnavailable,
       ),
       data: (packs) {
         if (packs.isEmpty) {
           return _emptyCard(
             icon: Icons.download_for_offline_outlined,
-            title: 'No optional packs installed',
-            details:
-                'SHA-256 verified optional packs (Khmer/English neural voices and regional currencies) will appear here once installed.',
+            title: strings.noPacks,
+            details: strings.noPacksDetails,
           );
         }
         return ListView.separated(
@@ -394,7 +411,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       onPressed: () => ref
                           .read(historyRepositoryProvider)
                           .removeOfflinePack(pack.packId),
-                      tooltip: 'Remove pack',
+                      tooltip: strings.removePack,
                       constraints: const BoxConstraints(
                         minWidth: 56,
                         minHeight: 56,
@@ -414,11 +431,11 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  Widget _loadingCard(String label) {
+  Widget _loadingCard(String label, AppStrings strings) {
     return _emptyCard(
       icon: Icons.hourglass_top_outlined,
       title: label,
-      details: 'Reading local on-device SQLite storage.',
+      details: strings.readingStorage,
     );
   }
 

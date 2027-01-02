@@ -7,11 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/accessibility/accessibility_state.dart';
 import '../../../core/accessibility/haptic_service.dart';
 import '../../../core/accessibility/semantics_announcer.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/language_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../history/domain/entities/scan_record.dart';
 import '../../history/history_dependencies.dart';
 import '../domain/entities/parsed_medicine.dart';
 import '../medicine_dependencies.dart';
+import 'medicine_text.dart';
 import 'widgets/scanned_medicine_result_sheet.dart';
 
 class MedicinePage extends ConsumerStatefulWidget {
@@ -28,13 +31,15 @@ class MedicinePage extends ConsumerStatefulWidget {
 
 class _MedicinePageState extends ConsumerState<MedicinePage> {
   bool _scanning = false;
-  String? _statusMessage;
+  LocalizedText? _statusMessage;
+
+  AppStrings get _strings => ref.read(appStringsProvider);
 
   Future<void> _scanLabel() async {
     if (_scanning) return;
     setState(() {
       _scanning = true;
-      _statusMessage = 'Scanning label locally…';
+      _statusMessage = (strings) => strings.scanningLabel;
     });
 
     try {
@@ -47,12 +52,11 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
       await _handleScanResult(result);
     } on Object {
       if (!mounted) return;
-      const message = 'Could not read the label. Please try again.';
       setState(() {
         _scanning = false;
-        _statusMessage = message;
+        _statusMessage = (strings) => strings.labelUnreadable;
       });
-      _announce(message, HapticEvent.framingWarning);
+      _announce(_strings.labelUnreadable, HapticEvent.framingWarning);
     } finally {
       if (mounted && _scanning) setState(() => _scanning = false);
     }
@@ -62,9 +66,9 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
     switch (result) {
       case MedicineScanParsed(:final medicine):
         final now = widget.now ?? DateTime.now();
-        final summary = medicine.spokenSummary(now);
+        final summary = _strings.spokenMedicine(medicine, now);
         setState(
-          () => _statusMessage = '${medicine.drugName} · ${medicine.dosageLabel}',
+          () => _statusMessage = (strings) => strings.medicineSummary(medicine),
         );
         unawaited(_recordMedicineScan(medicine, now));
         final alert = medicine.expiryAlertLevel(now);
@@ -87,15 +91,12 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
             ),
           ),
         );
-      case MedicineScanUnclear(:final message):
-        setState(() => _statusMessage = message);
-        _announce(message, HapticEvent.framingWarning);
+      case MedicineScanUnclear():
+        setState(() => _statusMessage = (strings) => strings.labelUnclear);
+        _announce(_strings.labelUnclear, HapticEvent.framingWarning);
       case MedicineOcrUnavailable():
-        const message =
-            'The on-device OCR engine is not installed yet. Always verify '
-            'critical prescriptions and dosages with a pharmacist or doctor.';
-        setState(() => _statusMessage = message);
-        _announce(message, HapticEvent.systemReady);
+        setState(() => _statusMessage = (strings) => strings.ocrMissing);
+        _announce(_strings.ocrMissing, HapticEvent.systemReady);
     }
   }
 
@@ -103,7 +104,9 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(haptic));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
-      unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
     }
   }
 
@@ -116,7 +119,8 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
           .read(historyRepositoryProvider)
           .recordScan(
             mode: ScanMode.medicineLabel,
-            parsedSummary: '${medicine.drugName} · ${medicine.dosageLabel}',
+            // Stored in English and translated when shown.
+            parsedSummary: AppStrings.english.medicineSummary(medicine),
             rawText: medicine.rawText,
             confidence: medicine.meanConfidence,
             createdAt: now,
@@ -145,6 +149,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final strings = ref.watch(appStringsProvider);
 
     return SafeArea(
       top: false,
@@ -157,10 +162,10 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'MEDICINE · ថ្នាំ',
+                  strings.medicineEyebrow,
                   style: textTheme.labelLarge?.copyWith(
                     color: AppColors.medicine,
-                    letterSpacing: 1.2,
+                    letterSpacing: strings.letterSpacing(1.2),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -168,7 +173,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                 Semantics(
                   header: true,
                   child: Text(
-                    'Read medicine and product labels',
+                    strings.medicineTitle,
                     style: textTheme.headlineMedium?.copyWith(
                       color: AppColors.text,
                       height: 1.35,
@@ -178,7 +183,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Point the camera at a medicine bottle or box and tap Scan Label.',
+                  strings.medicineHint,
                   style: textTheme.bodyLarge?.copyWith(
                     color: AppColors.secondaryText,
                     height: 1.5,
@@ -196,18 +201,18 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.medication_outlined,
                             color: AppColors.medicine,
                             size: 32,
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Hold steady · សូមកាន់ឱ្យនឹង',
-                              style: TextStyle(
+                              strings.holdSteady,
+                              style: const TextStyle(
                                 color: AppColors.focus,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -219,9 +224,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Output is prioritized for safety: Drug Name, Dosage, '
-                        'Expiry Date, then full label text. Blurry scans below '
-                        '70% confidence are rejected rather than guessed.',
+                        strings.medicineOrder,
                         style: textTheme.bodyMedium?.copyWith(
                           color: AppColors.secondaryText,
                           height: 1.5,
@@ -243,7 +246,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                           )
                         : const Icon(Icons.document_scanner_outlined, size: 26),
                     label: Text(
-                      _scanning ? 'Scanning…' : 'Scan Label · ស្កេនស្លាក',
+                      _scanning ? strings.scanning : strings.scanLabel,
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -255,9 +258,7 @@ class _MedicinePageState extends ConsumerState<MedicinePage> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    _statusMessage ??
-                        'Assistive reading tool only. Always verify critical '
-                            'prescriptions and dosages with a pharmacist or doctor.',
+                    _statusMessage?.call(strings) ?? strings.medicineDisclaimer,
                     style: textTheme.bodyMedium?.copyWith(
                       color: _statusMessage == null
                           ? AppColors.secondaryText

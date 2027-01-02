@@ -7,6 +7,7 @@ lib/
   core/
     accessibility/      Gestures, haptics, announcements, and discreet mode
     database/           Drift (SQLite) tables and connection
+    localization/       English and Khmer text, and the saved language
     navigation/         App shell and section selection
     presentation/       Shared widgets
     runtime/            Loading and unloading of native engines
@@ -37,6 +38,18 @@ Features that need providers declare them in a `<feature>_dependencies.dart` fil
 - Features must not reach into another feature's private implementation. Put genuinely shared capabilities in `core` or expose a small public contract. Currency and medicine save scans through the history repository contract and its provider.
 
 Riverpod manages presentation state and dependency injection. Keep widgets thin and inject repository implementations at the app boundary. Add each layer with the first real use case instead of creating empty placeholder classes.
+
+## Languages
+
+All text that is shown or announced lives in `core/localization/app_strings.dart`, with English and Khmer side by side. Read it through `appStringsProvider`, never as a literal in a widget.
+
+- The phone's language is used until the user chooses one with the button in the app bar. Phones set to neither English nor Khmer start in Khmer. The choice is kept in `language.txt` in the app's support directory and loaded in `main`.
+- Messages that stay on screen are stored as `LocalizedText`, so they change with the language.
+- Feature wording that depends on domain types is in `currency_text.dart` and `medicine_text.dart`. Domain classes contain no display text, except the parser's `Unknown Medication` placeholder.
+- History stores that placeholder and "Dosage not detected" in English, and `AppStrings.storedText` translates them when shown.
+- Khmer text must not use letter spacing, because it separates vowels and subscripts from their letters. Use `AppStrings.letterSpacing`.
+
+The Khmer wording is a draft until a fluent speaker has reviewed it.
 
 ## Currency scanning
 

@@ -9,6 +9,7 @@ The app opens in Currency and also has Medicine and History sections. It cannot 
 - **Currency:** a camera preview, a flashlight button, and live scanning. Scanning stops at the first frame and says that the model is not installed. "Check banknote" takes a photo and reports the same.
 - **Medicine:** "Scan Label" reports that the OCR engine is not installed. The page does not use the camera yet.
 - **History:** scans and saved medicines are read from an on-device SQLite database. The lists stay empty until recognition works. Storage is not available on web.
+- **Language:** the button at the top switches between Khmer and English, and the app remembers the choice. Until then it follows the phone's language, or uses Khmer if the phone is in neither.
 - **Gestures:** swipe left or right to change section, double-tap to repeat the last announcement, and tap with three fingers for haptic-only mode. TalkBack and VoiceOver may intercept these gestures; this has not been tested on devices.
 
 ## Requirements

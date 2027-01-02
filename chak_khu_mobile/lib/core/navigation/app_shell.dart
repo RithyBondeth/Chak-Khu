@@ -10,6 +10,8 @@ import '../accessibility/accessibility_state.dart';
 import '../accessibility/blind_first_gesture_layer.dart';
 import '../accessibility/haptic_service.dart';
 import '../accessibility/semantics_announcer.dart';
+import '../localization/app_strings.dart';
+import '../localization/language_controller.dart';
 import '../runtime/resource_lifecycle_coordinator.dart';
 import '../theme/app_theme.dart';
 import 'app_navigation_controller.dart';
@@ -25,6 +27,8 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   late final ResourceLifecycleCoordinator _coordinator;
+
+  AppStrings get _strings => ref.read(appStringsProvider);
 
   @override
   void initState() {
@@ -58,11 +62,13 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _announceMode(AppSection section) {
     unawaited(_syncResourcesFor(section));
-    final message = section.spokenAnnouncement;
+    final message = section.announcement(_strings);
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
-      unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
     }
   }
 
@@ -75,25 +81,41 @@ class _AppShellState extends ConsumerState<AppShell>
   void _repeatLastAnnouncement() {
     final state = ref.read(accessibilityProvider);
     final section = ref.read(appNavigationProvider);
-    final message = state.lastAnnouncement ?? section.spokenAnnouncement;
+    final message = state.lastAnnouncement ?? section.announcement(_strings);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
   }
 
   void _toggleDiscreetMode() {
-    final enabled =
-        ref.read(accessibilityProvider.notifier).toggleDiscreetMode();
-    final message = enabled
-        ? 'Discreet haptic-only mode on.'
-        : 'Discreet haptic-only mode off.';
+    final enabled = ref
+        .read(accessibilityProvider.notifier)
+        .toggleDiscreetMode();
+    final message = enabled ? _strings.discreetOn : _strings.discreetOff;
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
   }
 
+  void _switchLanguage() {
+    unawaited(
+      ref
+          .read(languageProvider.notifier)
+          .select(ref.read(languageProvider).other),
+    );
+    final message = _strings.languageChanged;
+    ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+    unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
+    if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final section = ref.watch(appNavigationProvider);
+    final strings = ref.watch(appStringsProvider);
     final discreetMode = ref.watch(
       accessibilityProvider.select((state) => state.discreetHapticOnly),
     );
@@ -105,20 +127,32 @@ class _AppShellState extends ConsumerState<AppShell>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chak-Khu · ចក្ខុ'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Chak-Khu · ចក្ខុ'),
+        ),
         automaticallyImplyLeading: false,
         actions: [
+          TextButton(
+            onPressed: _switchLanguage,
+            style: TextButton.styleFrom(minimumSize: const Size(64, 64)),
+            child: Text(
+              strings.otherLanguageName,
+              semanticsLabel: strings.switchLanguageLabel,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
           Semantics(
             button: true,
             toggled: discreetMode,
             label: discreetMode
-                ? 'Discreet haptic-only mode on. Double tap to turn off.'
-                : 'Discreet haptic-only mode off. Double tap to turn on.',
+                ? strings.discreetOnLabel
+                : strings.discreetOffLabel,
             child: IconButton(
               onPressed: _toggleDiscreetMode,
               tooltip: discreetMode
-                  ? 'Discreet haptic mode on'
-                  : 'Discreet haptic mode off',
+                  ? strings.discreetOnTooltip
+                  : strings.discreetOffTooltip,
               constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
               icon: Icon(
                 discreetMode ? Icons.vibration : Icons.volume_up_outlined,
@@ -134,8 +168,9 @@ class _AppShellState extends ConsumerState<AppShell>
           _announceMode(next);
         },
         onSwipePrevious: () {
-          final previous =
-              ref.read(appNavigationProvider.notifier).selectPrevious();
+          final previous = ref
+              .read(appNavigationProvider.notifier)
+              .selectPrevious();
           _announceMode(previous);
         },
         onDoubleTap: _repeatLastAnnouncement,
@@ -147,21 +182,21 @@ class _AppShellState extends ConsumerState<AppShell>
         onDestinationSelected: (index) {
           _selectSection(AppSection.values[index]);
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.currency_exchange_outlined),
-            selectedIcon: Icon(Icons.currency_exchange),
-            label: 'Currency',
+            icon: const Icon(Icons.currency_exchange_outlined),
+            selectedIcon: const Icon(Icons.currency_exchange),
+            label: strings.currency,
           ),
           NavigationDestination(
-            icon: Icon(Icons.medication_outlined),
-            selectedIcon: Icon(Icons.medication),
-            label: 'Medicine',
+            icon: const Icon(Icons.medication_outlined),
+            selectedIcon: const Icon(Icons.medication),
+            label: strings.medicine,
           ),
           NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'History',
+            icon: const Icon(Icons.history_outlined),
+            selectedIcon: const Icon(Icons.history),
+            label: strings.history,
           ),
         ],
       ),

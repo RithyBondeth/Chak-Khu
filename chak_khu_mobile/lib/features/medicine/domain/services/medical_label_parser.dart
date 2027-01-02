@@ -7,9 +7,6 @@ class MedicalLabelParser {
 
   final double minimumConfidence;
 
-  static const String unclearMessage =
-      'Text is blurry — please rescan or verify.';
-
   static const Map<String, String> _khmerDigits = {
     '០': '0',
     '១': '1',
@@ -134,10 +131,7 @@ class MedicalLabelParser {
   MedicineScanResult parse(String rawOcrText, double meanConfidence) {
     final trimmed = rawOcrText.trim();
     if (trimmed.isEmpty || meanConfidence < minimumConfidence) {
-      return MedicineScanUnclear(
-        message: unclearMessage,
-        confidence: meanConfidence,
-      );
+      return MedicineScanUnclear(confidence: meanConfidence);
     }
 
     final normalized = normalizeNumerals(trimmed);

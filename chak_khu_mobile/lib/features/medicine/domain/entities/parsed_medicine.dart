@@ -17,10 +17,6 @@ class ParsedMedicine {
   final String rawText;
   final double meanConfidence;
 
-  String get dosageLabel => dosage ?? 'Dosage not detected';
-
-  String get expiryLabel => expiryDateRaw ?? 'Expiry not detected';
-
   ExpiryAlertLevel expiryAlertLevel(DateTime now) {
     final expiry = expiryDate;
     if (expiry == null) return ExpiryAlertLevel.unknown;
@@ -31,23 +27,6 @@ class ParsedMedicine {
       return ExpiryAlertLevel.expiringSoon;
     }
     return ExpiryAlertLevel.safe;
-  }
-
-  /// Safety-prioritized spoken readout:
-  /// Drug Name -> Dosage / Strength -> Expiration Date -> Instructional Text.
-  String spokenSummary(DateTime now) {
-    final alert = expiryAlertLevel(now);
-    final expirySentence = switch (alert) {
-      ExpiryAlertLevel.expired =>
-        'Warning: expired medication. Expiry date: $expiryLabel.',
-      ExpiryAlertLevel.expiringSoon =>
-        'Warning: expires within 30 days. Expiry date: $expiryLabel.',
-      ExpiryAlertLevel.safe => 'Expiry date: $expiryLabel.',
-      ExpiryAlertLevel.unknown => 'Expiry date not detected.',
-    };
-
-    return '$drugName. Dosage: $dosageLabel. $expirySentence '
-        'Assistive reading tool only. Always verify with a pharmacist or doctor.';
   }
 
   @override
@@ -83,12 +62,8 @@ final class MedicineScanParsed extends MedicineScanResult {
 }
 
 final class MedicineScanUnclear extends MedicineScanResult {
-  const MedicineScanUnclear({
-    required this.message,
-    required this.confidence,
-  });
+  const MedicineScanUnclear({required this.confidence});
 
-  final String message;
   final double confidence;
 }
 

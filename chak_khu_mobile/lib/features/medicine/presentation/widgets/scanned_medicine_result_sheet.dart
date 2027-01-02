@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/accessibility/accessibility_state.dart';
 import '../../../../core/accessibility/haptic_service.dart';
 import '../../../../core/accessibility/semantics_announcer.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/localization/language_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/parsed_medicine.dart';
+import '../medicine_text.dart';
 
 /// Full-screen high-contrast result sheet ordered strictly by safety priority:
 /// 1. Drug Name (28sp Bold) + Dosage Pill (#FFD60A)
@@ -37,10 +40,12 @@ class _ScannedMedicineResultSheetState
   bool _slowerSpeed = false;
   bool _saved = false;
 
+  AppStrings get _strings => ref.read(appStringsProvider);
+
   DateTime get _referenceTime => widget.now ?? DateTime.now();
 
   void _readAloud() {
-    final summary = widget.medicine.spokenSummary(_referenceTime);
+    final summary = _strings.spokenMedicine(widget.medicine, _referenceTime);
     ref.read(accessibilityProvider.notifier).recordAnnouncement(summary);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     unawaited(ref.read(semanticsAnnouncerProvider).announce(context, summary));
@@ -48,9 +53,7 @@ class _ScannedMedicineResultSheetState
 
   void _toggleSlowerSpeed() {
     setState(() => _slowerSpeed = !_slowerSpeed);
-    final message = _slowerSpeed
-        ? 'Playback speed set to slower, 0.85 times.'
-        : 'Playback speed set to normal.';
+    final message = _slowerSpeed ? _strings.speedSlower : _strings.speedNormal;
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
@@ -60,8 +63,8 @@ class _ScannedMedicineResultSheetState
     widget.onSaveMedicine?.call(widget.medicine);
     setState(() => _saved = true);
     final message = widget.onSaveMedicine != null
-        ? 'Saved ${widget.medicine.drugName} to local medicine list.'
-        : 'Local medicine storage will be connected in the next milestone.';
+        ? _strings.medicineSaved(_strings.drugName(widget.medicine))
+        : _strings.medicineStorageMissing;
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(
       ref.read(hapticServiceProvider).trigger(HapticEvent.scanSucceeded),
@@ -72,6 +75,7 @@ class _ScannedMedicineResultSheetState
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final strings = ref.watch(appStringsProvider);
     final medicine = widget.medicine;
     final expiryAlert = medicine.expiryAlertLevel(_referenceTime);
     final isWarning =
@@ -91,10 +95,10 @@ class _ScannedMedicineResultSheetState
                   child: Semantics(
                     header: true,
                     child: Text(
-                      'SCANNED LABEL · ស្លាកថ្នាំ',
+                      strings.scannedLabel,
                       style: textTheme.labelLarge?.copyWith(
                         color: AppColors.medicine,
-                        letterSpacing: 1.2,
+                        letterSpacing: strings.letterSpacing(1.2),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -102,7 +106,7 @@ class _ScannedMedicineResultSheetState
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close result',
+                  tooltip: strings.closeResult,
                   constraints: const BoxConstraints(
                     minWidth: 64,
                     minHeight: 64,
@@ -116,7 +120,7 @@ class _ScannedMedicineResultSheetState
             Semantics(
               header: true,
               child: Text(
-                medicine.drugName,
+                strings.drugName(medicine),
                 style: textTheme.headlineMedium?.copyWith(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
@@ -133,7 +137,7 @@ class _ScannedMedicineResultSheetState
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                medicine.dosageLabel,
+                strings.dosage(medicine),
                 style: const TextStyle(
                   color: AppColors.background,
                   fontSize: 18,
@@ -145,8 +149,9 @@ class _ScannedMedicineResultSheetState
             const SizedBox(height: 16),
             // (2) High-Visibility Expiry Callout
             _ExpiryCallout(
-              expiryLabel: medicine.expiryLabel,
-              alertLevel: expiryAlert,
+              expiryLabel: strings.expiry(medicine),
+              badgeText: strings.expiryBadgeFor(expiryAlert),
+              letterSpacing: strings.letterSpacing(0.8),
               isWarning: isWarning,
             ),
             const SizedBox(height: 16),
@@ -158,8 +163,9 @@ class _ScannedMedicineResultSheetState
                     height: 64,
                     child: FilledButton.icon(
                       onPressed: _readAloud,
+                      style: FilledButton.styleFrom(padding: _buttonPadding),
                       icon: const Icon(Icons.volume_up_outlined),
-                      label: const Text('Read'),
+                      label: _ButtonText(strings.read),
                     ),
                   ),
                 ),
@@ -170,6 +176,7 @@ class _ScannedMedicineResultSheetState
                     child: OutlinedButton.icon(
                       onPressed: _toggleSlowerSpeed,
                       style: OutlinedButton.styleFrom(
+                        padding: _buttonPadding,
                         side: BorderSide(
                           color: _slowerSpeed
                               ? AppColors.focus
@@ -178,7 +185,9 @@ class _ScannedMedicineResultSheetState
                         ),
                       ),
                       icon: const Icon(Icons.speed),
-                      label: Text(_slowerSpeed ? '0.85x On' : '0.85x'),
+                      label: _ButtonText(
+                        _slowerSpeed ? strings.slowerOn : '0.85x',
+                      ),
                     ),
                   ),
                 ),
@@ -188,8 +197,9 @@ class _ScannedMedicineResultSheetState
                     height: 64,
                     child: OutlinedButton.icon(
                       onPressed: _saved ? null : _saveMedicine,
+                      style: OutlinedButton.styleFrom(padding: _buttonPadding),
                       icon: Icon(_saved ? Icons.check : Icons.bookmark_outline),
-                      label: Text(_saved ? 'Saved' : 'Save'),
+                      label: _ButtonText(_saved ? strings.saved : strings.save),
                     ),
                   ),
                 ),
@@ -231,9 +241,7 @@ class _ScannedMedicineResultSheetState
                   border: Border.all(color: AppColors.border, width: 1.5),
                 ),
                 child: Text(
-                  'Assistive reading tool only. Always verify critical '
-                  'prescriptions and dosages with a pharmacist, doctor, or '
-                  'trusted person.',
+                  strings.resultDisclaimer,
                   style: textTheme.bodyMedium?.copyWith(
                     fontSize: 16,
                     color: AppColors.secondaryText,
@@ -249,25 +257,34 @@ class _ScannedMedicineResultSheetState
   }
 }
 
+const _buttonPadding = EdgeInsets.symmetric(horizontal: 10);
+
+/// Keeps a label on one line in the narrow three-button row.
+class _ButtonText extends StatelessWidget {
+  const _ButtonText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+}
+
 class _ExpiryCallout extends StatelessWidget {
   const _ExpiryCallout({
     required this.expiryLabel,
-    required this.alertLevel,
+    required this.badgeText,
+    required this.letterSpacing,
     required this.isWarning,
   });
 
   final String expiryLabel;
-  final ExpiryAlertLevel alertLevel;
+  final String badgeText;
+  final double letterSpacing;
   final bool isWarning;
 
   @override
   Widget build(BuildContext context) {
-    final badgeText = switch (alertLevel) {
-      ExpiryAlertLevel.expired => 'EXPIRED',
-      ExpiryAlertLevel.expiringSoon => 'EXPIRING SOON (≤ 30 DAYS)',
-      ExpiryAlertLevel.safe => 'EXPIRY',
-      ExpiryAlertLevel.unknown => 'EXPIRY UNKNOWN',
-    };
     final accent = isWarning ? AppColors.warning : AppColors.medicine;
 
     return Semantics(
@@ -303,7 +320,7 @@ class _ExpiryCallout extends StatelessWidget {
                       color: accent,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
+                      letterSpacing: letterSpacing,
                     ),
                   ),
                   const SizedBox(height: 2),

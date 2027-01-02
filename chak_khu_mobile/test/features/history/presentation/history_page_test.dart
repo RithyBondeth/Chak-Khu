@@ -136,7 +136,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('Scan Label · ស្កេនស្លាក'));
+        await tester.tap(find.text('Scan Label'));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Save'));
