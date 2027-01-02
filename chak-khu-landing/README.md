@@ -16,7 +16,7 @@ Edit both languages in `content.ts` when changing text. Keep the status banner a
 
 ## Run locally
 
-Requires Node.js 20.9 or later.
+Requires Node.js 20.19+, 22.13+, or 24 and later.
 
 ```bash
 npm ci

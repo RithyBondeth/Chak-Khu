@@ -26,8 +26,8 @@ The mobile app cannot recognise banknotes, read labels, or produce its own speec
 
 ## Requirements
 
-- Flutter 3.47 or later, with Dart 3.14 or later, for the mobile app
-- Node.js 20.9 or later for the website
+- Flutter 3.50 or later, with Dart 3.14 or later, for the mobile app
+- Node.js 20.19+, 22.13+, or 24 and later for the website
 - Git
 
 ## Run the projects
@@ -51,6 +51,19 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in a browser. Use `npm run build` to create a production build.
+
+## Automated checks
+
+GitHub Actions runs these on pull requests and on pushes to `main` and `develop`, for the parts that changed:
+
+| Workflow | Checks |
+| --- | --- |
+| [Mobile app](.github/workflows/mobile.yml) | Static analysis, tests, and release builds for Android and iOS |
+| [Website](.github/workflows/website.yml) | Lint and production build |
+
+Packages are installed from the lockfiles, so a run fails if a lockfile is out of date. The Flutter version is set at the top of `mobile.yml`.
+
+Each mobile run keeps an Android APK for 7 days, under the run's artifacts. It is signed with a temporary key and is for testing only, so uninstall the previous test build before installing a new one. The iOS build is unsigned and cannot be installed on a phone.
 
 ## Project direction
 

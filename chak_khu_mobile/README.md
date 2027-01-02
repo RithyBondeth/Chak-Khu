@@ -14,7 +14,7 @@ The app opens in Currency and also has Medicine and History sections. It cannot 
 
 ## Requirements
 
-- Flutter 3.47 or later (Dart 3.14 or later)
+- Flutter 3.50 or later (Dart 3.14 or later)
 - Xcode on macOS for the iOS target
 
 ## Run
