@@ -22,6 +22,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Keeps headings and focused controls clear of the sticky menu bar. */
+  scroll-padding-top: calc(var(--ck-header-height, 9.5rem) + 0.5rem);
   background-color: var(--ck-bg);
   color: var(--ck-text);
 }

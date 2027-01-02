@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTENT, type HapticPatternItem, type Locale } from "../lib/content";
 
 const REPO_URL = "https://github.com/RithyBondeth/Chak-Khu";
@@ -19,11 +19,29 @@ export function ChakKhuLanding() {
   const [selectedPatternId, setSelectedPatternId] = useState<string>("small-khr");
   const [liveStatus, setLiveStatus] = useState<string>("");
 
+  const headerRef = useRef<HTMLElement>(null);
+
   const copy = CONTENT[locale];
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  // The menu bar wraps onto more rows with narrow screens, longer words, or
+  // larger text, so its real height is measured to keep headings below it.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--ck-header-height", `${header.offsetHeight}px`);
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--ck-header-height");
+    };
+  }, []);
 
   const toggleLocale = () => {
     setLocale((prev) => (prev === "en" ? "km" : "en"));
@@ -54,7 +72,10 @@ export function ChakKhuLanding() {
         {copy.skipToContent}
       </a>
 
-      <header className="sticky top-0 z-40 bg-black/95 border-b-2 border-[#3A3A3A]">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-40 bg-black/95 border-b-2 border-[#3A3A3A]"
+      >
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <a
             href="#main-content"
