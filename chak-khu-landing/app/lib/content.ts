@@ -140,16 +140,16 @@ export const CONTENT: Record<Locale, LandingCopy> = {
     features: {
       heading: "Two Daily Independence Barriers, One Lean App",
       intro:
-        "Designed around Cambodia's dual-currency cash economy and bilingual Khmer/English pharmaceutical packaging.",
+        "Designed around Cambodia's dual-currency cash economy and bilingual Khmer/English pharmaceutical packaging. Both readers are still being built: the app cannot recognise banknotes or read medicine labels yet.",
       currency: {
         tag: "CURRENCY · លុយ",
         title: "Dual-Currency Cash Reader (KHR & USD)",
         summary:
-          "Instant recognition across 15 Cambodian Riel denominations (50 ៛ to 200,000 ៛, including 2013, 2014, 2024, and 2026 series) plus $1 to $100 US dollar bills.",
+          "Will recognise 14 Cambodian Riel denominations (50 ៛ to 200,000 ៛, including 2013, 2014, 2024, and 2026 series) plus $1 to $100 US dollar bills.",
         bullets: [
           "5-frame temporal consensus (≥ 4/5 frames at ≥ 85% confidence) with 2000 ms repeat cooldown.",
-          "Dedicated background_negative class trained for market stalls, palms, and woven mats.",
-          "Zero-latency pre-recorded Khmer & English .wav soundboard plus discreet haptic-only counting.",
+          "Dedicated background_negative class planned for market stalls, palms, and woven mats.",
+          "Planned pre-recorded Khmer & English .wav soundboard, plus discreet haptic-only counting.",
           "6–8 FPS adaptive throttling and 45-second idle auto-suspend to protect battery and thermals.",
         ],
       },
@@ -157,12 +157,12 @@ export const CONTENT: Record<Locale, LandingCopy> = {
         tag: "MEDICINE · ថ្នាំ",
         title: "Safety-First Medicine & Label Reader",
         summary:
-          "Reads printed Khmer and English prescription boxes and bottles with deterministic safety prioritization and strict blur rejection.",
+          "Will read printed Khmer and English prescription boxes and bottles with deterministic safety prioritization and strict blur rejection.",
         bullets: [
           "Strict readout order: Drug Name → Dosage / Strength → Expiration Date → Full Label Text.",
           "High-visibility red expiry alert + warning haptic when expired or expiring within 30 days.",
           "Safety guardrail rejects blurry OCR below 70% confidence instead of guessing dosages.",
-          "Streaming clause-by-clause offline neural TTS (Khmer ។ and English .?!) targeting < 300 ms first audio.",
+          "Planned clause-by-clause offline neural TTS (Khmer ។ and English .?!) targeting < 300 ms first audio.",
         ],
       },
     },
@@ -308,7 +308,7 @@ export const CONTENT: Record<Locale, LandingCopy> = {
           status: "planned",
           statusLabel: "Upcoming",
           summary:
-            "12,000+ real Cambodian banknote photographs, PyTorch transfer learning, and calibrated ONNX Opset 17 INT8 quantization.",
+            "12,000+ real Cambodian banknote photographs, PyTorch transfer learning, and calibrated ONNX Opset 18 INT8 quantization.",
         },
         {
           phase: "Phase 2",
@@ -401,16 +401,16 @@ export const CONTENT: Record<Locale, LandingCopy> = {
     features: {
       heading: "ដោះស្រាយបញ្ហាប្រចាំថ្ងៃពីរយ៉ាង ក្នុងកម្មវិធីតូចមួយ",
       intro:
-        "រចនាឡើងសម្រាប់ការចាយវាយរូបិយប័ណ្ណពីរនៅកម្ពុជា និងស្លាកថ្នាំដែលមានភាសាខ្មែរ និងអង់គ្លេស។",
+        "រចនាឡើងសម្រាប់ការចាយវាយរូបិយប័ណ្ណពីរនៅកម្ពុជា និងស្លាកថ្នាំដែលមានភាសាខ្មែរ និងអង់គ្លេស។ មុខងារទាំងពីរកំពុងអភិវឌ្ឍនៅឡើយ៖ កម្មវិធីមិនទាន់អាចស្គាល់ក្រដាសប្រាក់ ឬអានស្លាកថ្នាំបានទេ។",
       currency: {
         tag: "លុយ · CURRENCY",
         title: "ម៉ាស៊ីនស្កេនប្រាក់រៀល និងដុល្លារ (KHR & USD)",
         summary:
-          "ស្គាល់ក្រដាសប្រាក់រៀលទាំង ១៥ ប្រភេទ (៥០ ៛ ដល់ ២០០,០០០ ៛ រួមទាំងស៊េរី ២០១៣, ២០១៤, ២០២៤ និង ២០២៦) និងក្រដាសប្រាក់ដុល្លារ $1 ដល់ $100។",
+          "នឹងស្គាល់ក្រដាសប្រាក់រៀលទាំង ១៤ ប្រភេទ (៥០ ៛ ដល់ ២០០,០០០ ៛ រួមទាំងស៊េរី ២០១៣, ២០១៤, ២០២៤ និង ២០២៦) និងក្រដាសប្រាក់ដុល្លារ $1 ដល់ $100។",
         bullets: [
           "តម្រងផ្ទៀងផ្ទាត់ ៥ ហ្វ្រេម (≥ 4/5 ហ្វ្រេម នៅភាពជាក់លាក់ ≥ 85%) ជាមួយរយៈពេលសម្រាក ២ វិនាទី។",
-          "មានថ្នាក់ background_negative ដើម្បីការពារការច្រឡំជាមួយតុ កន្ទេល ឬបាតដៃ។",
-          "សំឡេង .wav ថតទុកជាមុនជាភាសាខ្មែរ និងអង់គ្លេសគ្មានការពន្យារពេល និងមុខងាររំញ័រស្ងាត់។",
+          "គ្រោងបន្ថែមថ្នាក់ background_negative ដើម្បីការពារការច្រឡំជាមួយតុ កន្ទេល ឬបាតដៃ។",
+          "គ្រោងបន្ថែមសំឡេង .wav ថតទុកជាមុនជាភាសាខ្មែរ និងអង់គ្លេស រួមជាមួយមុខងាររំញ័រស្ងាត់។",
           "កាត់បន្ថយល្បឿនកាមេរ៉ាមក 6–8 FPS និងផ្អាកស្វ័យប្រវត្តិក្រោយ ៤៥ វិនាទី ដើម្បីសន្សំថ្ម។",
         ],
       },
@@ -418,12 +418,12 @@ export const CONTENT: Record<Locale, LandingCopy> = {
         tag: "ថ្នាំ · MEDICINE",
         title: "ម៉ាស៊ីនអានស្លាកថ្នាំផ្តល់អាទិភាពសុវត្ថិភាព",
         summary:
-          "អានអក្សរខ្មែរ និងអង់គ្លេសលើដបថ្នាំ ឬប្រអប់ថ្នាំ ដោយរៀបលំដាប់ព័ត៌មានសំខាន់បំផុតមុនគេ និងបដិសេធរូបភាពព្រាល។",
+          "នឹងអានអក្សរខ្មែរ និងអង់គ្លេសលើដបថ្នាំ ឬប្រអប់ថ្នាំ ដោយរៀបលំដាប់ព័ត៌មានសំខាន់បំផុតមុនគេ និងបដិសេធរូបភាពព្រាល។",
         bullets: [
           "លំដាប់អានសុវត្ថិភាព៖ ឈ្មោះថ្នាំ → កម្រិតប្រើ → ថ្ងៃផុតកំណត់ → អត្ថបទណែនាំពេញ។",
           "សញ្ញាព្រមានពណ៌ក្រហម និងរំញ័រខ្លាំង ប្រសិនបើថ្នាំផុតកំណត់ ឬនៅសល់ ≤ ៣០ ថ្ងៃ។",
           "មិនទស្សន៍ទាយឡើយ៖ បដិសេធអត្ថបទព្រាលដែលមានភាពជាក់លាក់ក្រោម 70%។",
-          "អានសំឡេងក្រៅបណ្តាញតាមប្រយោគ (។ និង .?!) ដើម្បីចេញសំឡេងដំបូងក្រោម 300 ms។",
+          "គ្រោងអានសំឡេងក្រៅបណ្តាញតាមប្រយោគ (។ និង .?!) ដើម្បីចេញសំឡេងដំបូងក្រោម 300 ms។",
         ],
       },
     },
