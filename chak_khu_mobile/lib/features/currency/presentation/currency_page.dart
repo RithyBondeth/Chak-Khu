@@ -11,10 +11,14 @@ import '../../../core/theme/app_theme.dart';
 import '../../history/domain/entities/scan_record.dart';
 import '../../history/history_dependencies.dart';
 import '../application/errors/currency_camera_failure.dart';
+import '../application/services/currency_live_scanner.dart';
 import '../currency_dependencies.dart';
 import '../data/camera/currency_camera_service.dart';
 import '../domain/entities/banknote.dart';
+import '../domain/entities/banknote_image.dart';
 import '../domain/entities/banknote_recognition.dart';
+import '../domain/services/currency_soundboard.dart';
+import '../domain/services/temporal_smoothing_filter.dart';
 
 class CurrencyPage extends ConsumerStatefulWidget {
   const CurrencyPage({this.isActive = true, super.key});
@@ -36,6 +40,9 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   bool _capturing = false;
   bool _torchOn = false;
   bool _appResumed = true;
+  bool _liveScanning = false;
+  bool _idleSuspended = false;
+  bool _modelUnavailable = false;
   int _cameraRequest = 0;
 
   @override
@@ -80,19 +87,18 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     setState(() {
       _initializing = true;
       _cameraError = null;
+      _idleSuspended = false;
     });
 
     try {
       final controller = await _cameraService.initialize();
-      if (!mounted || request != _cameraRequest || !widget.isActive) {
-        await _cameraService.dispose();
-        return;
-      }
+      if (!mounted || request != _cameraRequest) return;
       setState(() {
         _controller = controller;
         _initializing = false;
         _torchOn = _cameraService.isTorchOn;
       });
+      unawaited(_startLiveScanning());
     } on Object catch (error) {
       if (!mounted || request != _cameraRequest) return;
       setState(() {
@@ -105,14 +111,102 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   }
 
   Future<void> _stopCamera() async {
-    _cameraRequest++;
-    await _cameraService.dispose();
     if (!mounted) return;
+    _cameraRequest++;
+    // Update the state before waiting, so a restart is not overwritten by it.
     setState(() {
       _controller = null;
       _initializing = false;
       _torchOn = false;
+      _liveScanning = false;
     });
+    await _cameraService.dispose();
+  }
+
+  Future<void> _startLiveScanning({Banknote? alreadyAnnounced}) async {
+    if (_modelUnavailable) return;
+    final scanner = ref.read(currencyLiveScannerProvider)..wake();
+    if (alreadyAnnounced != null) scanner.markAnnounced(alreadyAnnounced);
+
+    final request = _cameraRequest;
+    try {
+      await _cameraService.startFrames(
+        (frame) => unawaited(_handleLiveFrame(frame, request)),
+      );
+    } on Object {
+      // "Check banknote" still works when the live stream cannot start.
+    }
+  }
+
+  Future<void> _handleLiveFrame(BanknoteImage frame, int request) async {
+    bool isStale() =>
+        !mounted ||
+        request != _cameraRequest ||
+        _capturing ||
+        _modelUnavailable;
+    if (isStale()) return;
+
+    final CurrencyLiveScanOutcome outcome;
+    try {
+      outcome = await ref.read(currencyLiveScannerProvider).processFrame(frame);
+    } on Object {
+      return; // Skip a frame that could not be read; the next one may be fine.
+    }
+    if (isStale()) return;
+
+    switch (outcome.type) {
+      case CurrencyLiveScanOutcomeType.throttled:
+        return;
+      case CurrencyLiveScanOutcomeType.modelUnavailable:
+        setState(() {
+          _modelUnavailable = true;
+          _scanMessage =
+              'Live scanning is off because the on-device currency model is '
+              'not installed yet.';
+        });
+        await _cameraService.stopFrames();
+      case CurrencyLiveScanOutcomeType.suspended:
+        await _suspendWhenIdle();
+      case CurrencyLiveScanOutcomeType.announced:
+        _announceLiveResult(outcome.announcement!);
+      case CurrencyLiveScanOutcomeType.pending:
+      case CurrencyLiveScanOutcomeType.suppressedByCooldown:
+        if (!_liveScanning) setState(() => _liveScanning = true);
+    }
+  }
+
+  void _announceLiveResult(ConsensusAnnounce announcement) {
+    final result = BanknoteRecognized(
+      banknote: announcement.banknote,
+      confidence: announcement.confidence,
+    );
+    setState(() {
+      _lastRecognized = result;
+      _scanMessage = null;
+    });
+    // Keep it short: a held note is announced again after each cooldown.
+    _dispatchRecognitionFeedback(
+      result,
+      '${announcement.banknote.spokenLabel}.',
+      saveToHistory: !announcement.isRepeat,
+    );
+  }
+
+  Future<void> _suspendWhenIdle() async {
+    const message =
+        'Scanning paused to save battery. Tap the screen to resume.';
+    setState(() => _idleSuspended = true);
+    ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
+    unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
+    if (!ref.read(accessibilityProvider).discreetHapticOnly) {
+      unawaited(
+        ref.read(currencySoundboardProvider).playChime(SystemChime.idleSuspend),
+      );
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
+    }
+    await _stopCamera();
   }
 
   Future<void> _toggleTorch() async {
@@ -123,7 +217,9 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     unawaited(ref.read(hapticServiceProvider).trigger(HapticEvent.systemReady));
     if (!ref.read(accessibilityProvider).discreetHapticOnly) {
-      unawaited(ref.read(semanticsAnnouncerProvider).announce(context, message));
+      unawaited(
+        ref.read(semanticsAnnouncerProvider).announce(context, message),
+      );
     }
   }
 
@@ -132,8 +228,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
       return switch (error.reason) {
         CurrencyCameraFailureReason.noCamera =>
           'This device does not have an available camera.',
-        CurrencyCameraFailureReason.permissionDenied => 'Camera access was denied. Allow camera access in device settings to scan a banknote.',
-        CurrencyCameraFailureReason.permissionPreviouslyDenied => 'Camera access is off. Allow it in device settings to scan a banknote.',
+        CurrencyCameraFailureReason.permissionDenied =>
+          'Camera access was denied. Allow camera access in device settings to scan a banknote.',
+        CurrencyCameraFailureReason.permissionPreviouslyDenied =>
+          'Camera access is off. Allow it in device settings to scan a banknote.',
         CurrencyCameraFailureReason.accessRestricted =>
           'Camera access is restricted on this device.',
         CurrencyCameraFailureReason.unavailable =>
@@ -145,20 +243,27 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
 
   Future<void> _captureAndRecognize() async {
     if (_capturing || _controller?.value.isInitialized != true) return;
+    final request = _cameraRequest;
+    Banknote? announced;
     setState(() {
       _capturing = true;
       _scanMessage = 'Capturing a frame for local recognition.';
     });
 
     try {
+      await _cameraService.stopFrames();
       final imageBytes = await _cameraService.capture();
-      final result = await ref.read(recognizeBanknoteProvider)(imageBytes);
+      if (!mounted) return;
+      final result = await ref.read(recognizeBanknoteProvider)(
+        BanknoteImage.encoded(imageBytes),
+      );
       if (!mounted) return;
       final message = _recognitionMessage(result);
       setState(() {
         _scanMessage = message;
         if (result is BanknoteRecognized) {
           _lastRecognized = result;
+          announced = result.banknote;
         }
       });
       _dispatchRecognitionFeedback(result, message);
@@ -176,17 +281,25 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
         );
       }
     } finally {
-      if (mounted) setState(() => _capturing = false);
+      if (mounted) {
+        setState(() => _capturing = false);
+        if (request == _cameraRequest) {
+          unawaited(_startLiveScanning(alreadyAnnounced: announced));
+        }
+      }
     }
   }
 
   void _dispatchRecognitionFeedback(
     BanknoteRecognition result,
-    String message,
-  ) {
+    String message, {
+    bool saveToHistory = true,
+  }) {
     ref.read(accessibilityProvider.notifier).recordAnnouncement(message);
     if (result case BanknoteRecognized(:final banknote, :final confidence)) {
-      unawaited(_recordCurrencyScan(banknote, confidence));
+      if (saveToHistory) {
+        unawaited(_recordCurrencyScan(banknote, confidence));
+      }
       if (!ref.read(accessibilityProvider).discreetHapticOnly) {
         unawaited(ref.read(currencySoundboardProvider).playBanknote(banknote));
       }
@@ -226,9 +339,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
           .recordScan(
             mode: ScanMode.currency,
             parsedSummary: banknote.displayLabel,
-            currencyCode: banknote.currency == CurrencyCode.khr
-                ? 'KHR'
-                : 'USD',
+            currencyCode: banknote.currency == CurrencyCode.khr ? 'KHR' : 'USD',
             denomination: banknote.denomination,
             confidence: confidence,
           );
@@ -240,8 +351,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
   String _recognitionMessage(BanknoteRecognition result) => switch (result) {
     BanknoteRecognized(:final banknote, :final confidence) =>
       '${banknote.spokenLabel}. Confidence ${(confidence * 100).round()} percent.',
-    BanknoteNotRecognized() => 'No banknote was recognized. Place the full note in the frame and try again.',
-    CurrencyModelUnavailable() => 'The photo was captured, but the on-device currency model is not installed yet. No denomination was guessed.',
+    BanknoteNotRecognized() =>
+      'No banknote was recognized. Place the full note in the frame and try again.',
+    CurrencyModelUnavailable() =>
+      'The photo was captured, but the on-device currency model is not installed yet. No denomination was guessed.',
   };
 
   @override
@@ -260,115 +373,130 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
     return SafeArea(
       top: false,
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'CURRENCY · លុយ',
-                        style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.currency,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w700,
+        builder: (context, constraints) => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          // Screen readers use the "Resume scanning" button instead.
+          excludeFromSemantics: true,
+          onTap: _idleSuspended ? _initializeCamera : null,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 48,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'CURRENCY · លុយ',
+                          style: textTheme.labelLarge?.copyWith(
+                            color: AppColors.currency,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    Semantics(
-                      button: true,
-                      toggled: _torchOn,
-                      label: _torchOn
-                          ? 'Flashlight on. Double tap to turn off.'
-                          : 'Flashlight off. Double tap to turn on.',
-                      child: IconButton(
-                        onPressed: controller != null ? _toggleTorch : null,
-                        tooltip: _torchOn ? 'Turn off flashlight' : 'Turn on flashlight',
-                        constraints: const BoxConstraints(
-                          minWidth: 64,
-                          minHeight: 64,
-                        ),
-                        icon: Icon(
-                          _torchOn
-                              ? Icons.flashlight_on
-                              : Icons.flashlight_off_outlined,
-                          color: _torchOn ? AppColors.focus : AppColors.text,
-                          size: 28,
+                      Semantics(
+                        button: true,
+                        toggled: _torchOn,
+                        label: _torchOn
+                            ? 'Flashlight on. Double tap to turn off.'
+                            : 'Flashlight off. Double tap to turn on.',
+                        child: IconButton(
+                          onPressed: controller != null ? _toggleTorch : null,
+                          tooltip: _torchOn
+                              ? 'Turn off flashlight'
+                              : 'Turn on flashlight',
+                          constraints: const BoxConstraints(
+                            minWidth: 64,
+                            minHeight: 64,
+                          ),
+                          icon: Icon(
+                            _torchOn
+                                ? Icons.flashlight_on
+                                : Icons.flashlight_off_outlined,
+                            color: _torchOn ? AppColors.focus : AppColors.text,
+                            size: 28,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Scan Cambodian riel or US dollars',
-                    style: textTheme.headlineSmall?.copyWith(
-                      color: AppColors.text,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Keep the whole banknote inside the frame.',
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: AppColors.secondaryText,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _cameraPanel(context, controller),
-                const SizedBox(height: 16),
-                if (lastRecognized != null) ...[
-                  _DenominationResultBanner(
-                    recognized: lastRecognized,
-                    onRepeat: _repeatLastRecognized,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                SizedBox(
-                  width: double.infinity,
-                  height: 72,
-                  child: FilledButton.icon(
-                    onPressed: controller != null && !_capturing
-                        ? _captureAndRecognize
-                        : null,
-                    icon: _capturing
-                        ? const SizedBox.square(
-                            dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : const Icon(Icons.camera_alt_outlined, size: 26),
-                    label: Text(
-                      _capturing ? 'Checking…' : 'Check banknote',
-                      style: const TextStyle(
-                        fontSize: 20,
+                  const SizedBox(height: 6),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Scan Cambodian riel or US dollars',
+                      style: textTheme.headlineSmall?.copyWith(
+                        color: AppColors.text,
+                        height: 1.25,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _scanMessage ?? 'The captured photo stays on this device and is discarded after the check.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: _scanMessage == null
-                          ? AppColors.secondaryText
-                          : AppColors.focus,
+                  const SizedBox(height: 8),
+                  Text(
+                    'Keep the whole banknote inside the frame.',
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: AppColors.secondaryText,
                       height: 1.5,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  _cameraPanel(context, controller),
+                  const SizedBox(height: 16),
+                  if (lastRecognized != null) ...[
+                    _DenominationResultBanner(
+                      recognized: lastRecognized,
+                      onRepeat: _repeatLastRecognized,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    height: 72,
+                    child: FilledButton.icon(
+                      onPressed: controller != null && !_capturing
+                          ? _captureAndRecognize
+                          : null,
+                      icon: _capturing
+                          ? const SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Icon(Icons.camera_alt_outlined, size: 26),
+                      label: Text(
+                        _capturing ? 'Checking…' : 'Check banknote',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _scanMessage ??
+                          (_liveScanning
+                              ? 'Live scanning is on. Images stay on this device and are not saved.'
+                              : 'The captured photo stays on this device and is discarded after the check.'),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: _scanMessage == null
+                            ? AppColors.secondaryText
+                            : AppColors.focus,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -391,7 +519,7 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
         ),
         child: controller != null && controller.value.isInitialized
             ? Semantics(
-                label: 'Live camera preview. No image is saved until you scan.',
+                label: 'Live camera preview. Images stay on this device.',
                 child: Center(
                   child: CameraPreview(
                     controller,
@@ -425,7 +553,10 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _cameraError ?? 'Camera is paused.',
+                          _cameraError ??
+                              (_idleSuspended
+                                  ? 'Scanning paused to save battery.'
+                                  : 'Camera is paused.'),
                           style: textTheme.bodyLarge?.copyWith(height: 1.45),
                           textAlign: TextAlign.center,
                         ),
@@ -433,11 +564,13 @@ class _CurrencyPageState extends ConsumerState<CurrencyPage>
                         SizedBox(
                           height: 56,
                           child: OutlinedButton.icon(
-                            onPressed: _cameraError == null
-                                ? null
-                                : _initializeCamera,
+                            onPressed: _initializeCamera,
                             icon: const Icon(Icons.refresh),
-                            label: const Text('Try camera again'),
+                            label: Text(
+                              _idleSuspended
+                                  ? 'Resume scanning'
+                                  : 'Try camera again',
+                            ),
                           ),
                         ),
                       ],
@@ -485,64 +618,65 @@ class _DenominationResultBanner extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label:
-          '${banknote.spokenLabel}. Confidence $confidencePct percent.',
+      label: '${banknote.spokenLabel}. Confidence $confidencePct percent.',
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border(
-            top: BorderSide(color: badgeColor, width: 3),
-            left: const BorderSide(color: AppColors.border, width: 1.5),
-            right: const BorderSide(color: AppColors.border, width: 1.5),
-            bottom: const BorderSide(color: AppColors.border, width: 1.5),
-          ),
+          border: Border.all(color: AppColors.border, width: 1.5),
         ),
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isKhr ? 'KHR · រៀល' : 'USD · ដុល្លារ',
-                    style: TextStyle(
-                      color: badgeColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
+        clipBehavior: Clip.antiAlias,
+        // Rounded borders must be one color, so the accent edge is drawn inside.
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: badgeColor, width: 3)),
+          ),
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isKhr ? 'KHR · រៀល' : 'USD · ដុល្លារ',
+                      style: TextStyle(
+                        color: badgeColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    banknote.displayLabel,
-                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      fontSize: 44,
-                      color: AppColors.text,
+                    const SizedBox(height: 4),
+                    Text(
+                      banknote.displayLabel,
+                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                        fontSize: 44,
+                        color: AppColors.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$confidencePct% confidence',
-                    style: const TextStyle(
-                      color: AppColors.secondaryText,
-                      fontSize: 16,
+                    const SizedBox(height: 4),
+                    Text(
+                      '$confidencePct% confidence',
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 16,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              height: 64,
-              child: OutlinedButton.icon(
-                onPressed: onRepeat,
-                icon: const Icon(Icons.volume_up_outlined),
-                label: const Text('Repeat'),
+              SizedBox(
+                height: 64,
+                child: OutlinedButton.icon(
+                  onPressed: onRepeat,
+                  icon: const Icon(Icons.volume_up_outlined),
+                  label: const Text('Repeat'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

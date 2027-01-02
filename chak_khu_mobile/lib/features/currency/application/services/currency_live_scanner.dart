@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import '../../domain/entities/banknote.dart';
+import '../../domain/entities/banknote_image.dart';
 import '../../domain/entities/banknote_recognition.dart';
 import '../../domain/services/temporal_smoothing_filter.dart';
 import '../use_cases/recognize_banknote.dart';
@@ -15,10 +16,7 @@ enum CurrencyLiveScanOutcomeType {
 }
 
 class CurrencyLiveScanOutcome {
-  const CurrencyLiveScanOutcome._({
-    required this.type,
-    this.announcement,
-  });
+  const CurrencyLiveScanOutcome._({required this.type, this.announcement});
 
   const CurrencyLiveScanOutcome.throttled()
     : this._(type: CurrencyLiveScanOutcomeType.throttled);
@@ -70,18 +68,29 @@ class CurrencyLiveScanner {
   bool _inFlight = false;
   bool _suspended = false;
 
+  /// Changes on every wake or reset, so a result that was still in flight is
+  /// not counted as a vote in the new session.
+  int _session = 0;
+
   bool get isSuspended => _suspended;
 
   /// Marks the scanner active and resets the 45-second idle timeout.
   void wake() {
+    _session++;
     _suspended = false;
     _lastActivityAt = _clock();
     _lastProcessedFrameAt = null;
     _filter.reset();
   }
 
+  /// Starts the cooldown for a note announced outside the live stream.
+  void markAnnounced(Banknote banknote) {
+    _filter.markAnnounced(banknote, _clock());
+  }
+
   /// Resets consensus state without triggering the idle callback.
   void reset() {
+    _session++;
     _filter.reset();
     _lastProcessedFrameAt = null;
     _lastActivityAt = null;
@@ -92,7 +101,7 @@ class CurrencyLiveScanner {
   /// 1. 45-second idle auto-suspend when no banknote is detected
   /// 2. 6-8 FPS throttling (~140 ms minimum interval) + single in-flight guard
   /// 3. 5-frame temporal consensus + 2000 ms cooldown suppression
-  Future<CurrencyLiveScanOutcome> processFrame(Uint8List frameBytes) async {
+  Future<CurrencyLiveScanOutcome> processFrame(BanknoteImage frame) async {
     if (_suspended) return const CurrencyLiveScanOutcome.suspended();
 
     final now = _clock();
@@ -109,10 +118,12 @@ class CurrencyLiveScanner {
       return const CurrencyLiveScanOutcome.throttled();
     }
 
+    final session = _session;
     _inFlight = true;
     _lastProcessedFrameAt = now;
     try {
-      final recognition = await _recognizeBanknote(frameBytes);
+      final recognition = await _recognizeBanknote(frame);
+      if (session != _session) return const CurrencyLiveScanOutcome.throttled();
       switch (recognition) {
         case CurrencyModelUnavailable():
           return const CurrencyLiveScanOutcome.modelUnavailable();

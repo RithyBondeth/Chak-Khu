@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import '../../domain/entities/banknote.dart';
+import '../../domain/entities/banknote_image.dart';
 import '../../domain/entities/banknote_recognition.dart';
 import '../../domain/repositories/currency_recognition_repository.dart';
 import '../recognition/on_device_banknote_classifier.dart';
@@ -16,9 +15,9 @@ class OnDeviceCurrencyRecognitionRepository
   final double minimumConfidence;
 
   @override
-  Future<BanknoteRecognition> recognize(Uint8List imageBytes) async {
+  Future<BanknoteRecognition> recognize(BanknoteImage image) async {
     try {
-      final prediction = await _classifier.classify(imageBytes);
+      final prediction = await _classifier.classify(image);
       if (prediction == null || prediction.confidence < minimumConfidence) {
         return const BanknoteNotRecognized();
       }

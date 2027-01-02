@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import '../../domain/entities/banknote.dart';
+import '../../domain/entities/banknote_image.dart';
 
 class BanknotePrediction {
   const BanknotePrediction({
@@ -15,7 +14,7 @@ class BanknotePrediction {
 }
 
 abstract interface class OnDeviceBanknoteClassifier {
-  Future<BanknotePrediction?> classify(Uint8List imageBytes);
+  Future<BanknotePrediction?> classify(BanknoteImage image);
 }
 
 class CurrencyModelNotConfigured implements Exception {
@@ -27,7 +26,7 @@ class UnavailableBanknoteClassifier implements OnDeviceBanknoteClassifier {
   const UnavailableBanknoteClassifier();
 
   @override
-  Future<BanknotePrediction?> classify(Uint8List imageBytes) {
+  Future<BanknotePrediction?> classify(BanknoteImage image) {
     throw const CurrencyModelNotConfigured();
   }
 }

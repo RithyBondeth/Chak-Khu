@@ -98,12 +98,18 @@ void main() {
       );
       expect(suppressed, isA<ConsensusSuppressedByCooldown>());
 
-      final afterCooldown = filter.addFrame(
-        banknote: khr50k,
-        confidence: 0.95,
-        timestamp: t0.add(const Duration(milliseconds: 2300)),
-      );
+      // The note stays in view until the cooldown ends.
+      TemporalConsensusResult afterCooldown = const ConsensusPending();
+      for (var ms = 1650; ms <= 2300; ms += 130) {
+        afterCooldown = filter.addFrame(
+          banknote: khr50k,
+          confidence: 0.95,
+          timestamp: t0.add(Duration(milliseconds: ms)),
+        );
+      }
       expect(afterCooldown, isA<ConsensusAnnounce>());
+      expect((first as ConsensusAnnounce).isRepeat, isFalse);
+      expect((afterCooldown as ConsensusAnnounce).isRepeat, isTrue);
     });
 
     test('announces a different banknote without waiting for cooldown', () {
@@ -160,6 +166,61 @@ void main() {
         ),
         isA<ConsensusAnnounce>(),
       );
+    });
+
+    TemporalConsensusResult sight(
+      TemporalSmoothingFilter filter,
+      int milliseconds, {
+      Banknote? banknote = khr50k,
+    }) => filter.addFrame(
+      banknote: banknote,
+      confidence: 0.95,
+      timestamp: t0.add(Duration(milliseconds: milliseconds)),
+    );
+
+    test('does not combine old sightings with a much later one', () {
+      for (final emptyFramesBetween in [true, false]) {
+        final filter = TemporalSmoothingFilter();
+        for (var i = 0; i < 3; i++) {
+          sight(filter, i * 150);
+        }
+        if (emptyFramesBetween) {
+          for (var ms = 450; ms < 30000; ms += 150) {
+            sight(filter, ms, banknote: null);
+          }
+        }
+        expect(sight(filter, 30000), isA<ConsensusPending>());
+      }
+    });
+
+    test('tolerates a few unreadable frames within one sighting', () {
+      final filter = TemporalSmoothingFilter();
+      sight(filter, 0);
+      sight(filter, 150);
+      sight(filter, 300, banknote: null);
+      sight(filter, 450, banknote: null);
+      sight(filter, 600);
+      expect(sight(filter, 750), isA<ConsensusAnnounce>());
+    });
+
+    test('treats the same note shown again later as a new sighting', () {
+      final filter = TemporalSmoothingFilter();
+      for (var i = 0; i < 4; i++) {
+        sight(filter, i * 150);
+      }
+      TemporalConsensusResult last = const ConsensusPending();
+      for (var i = 0; i < 4; i++) {
+        last = sight(filter, 10000 + i * 150);
+      }
+      expect((last as ConsensusAnnounce).isRepeat, isFalse);
+    });
+
+    test('markAnnounced starts the cooldown', () {
+      final filter = TemporalSmoothingFilter()..markAnnounced(khr50k, t0);
+      for (var i = 1; i < 4; i++) {
+        sight(filter, i * 150);
+      }
+      expect(sight(filter, 600), isA<ConsensusSuppressedByCooldown>());
     });
   });
 }

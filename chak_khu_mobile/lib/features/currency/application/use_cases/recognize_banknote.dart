@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import '../../domain/entities/banknote_image.dart';
 import '../../domain/entities/banknote_recognition.dart';
 import '../../domain/repositories/currency_recognition_repository.dart';
 
@@ -8,10 +7,10 @@ class RecognizeBanknote {
 
   final CurrencyRecognitionRepository _repository;
 
-  Future<BanknoteRecognition> call(Uint8List imageBytes) {
-    if (imageBytes.isEmpty) {
+  Future<BanknoteRecognition> call(BanknoteImage image) {
+    if (image.isEmpty) {
       return Future.value(const BanknoteNotRecognized());
     }
-    return _repository.recognize(imageBytes);
+    return _repository.recognize(image);
   }
 }
