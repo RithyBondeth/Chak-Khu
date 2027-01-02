@@ -22,6 +22,7 @@ The mobile app cannot recognise banknotes, read labels, or produce its own speec
 | --- | --- | --- |
 | `chak_khu_mobile/` | Flutter app for Android and iOS; generated desktop and web projects are also present | In development; see the table above |
 | `chak-khu-landing/` | Next.js project website | English and Khmer landing page |
+| `currency_model/` | Banknote photo guide and the scripts that train the recognition model | Scripts ready; no real photos or trained model yet |
 | `docs/` | Product specification and project planning documents | Specification included |
 
 ## Requirements

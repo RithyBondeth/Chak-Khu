@@ -1,0 +1,7 @@
+# Photos and trained models stay out of git.
+/photos/
+/dataset/
+/runs/
+.venv/
+__pycache__/
+.pytest_cache/
