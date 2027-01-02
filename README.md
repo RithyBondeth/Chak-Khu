@@ -2,23 +2,34 @@
 
 Chak-Khu is an early-stage accessibility project for blind and low-vision people in Cambodia. The project plan describes an offline-first mobile reader for Cambodian riel and US dollar banknotes, medicine labels, and other printed text, with Khmer-first and English support.
 
-The mobile app now has a clean-architecture presentation shell and section navigation. Currency recognition, medicine scanning, offline speech, and local data storage remain planned work. Treat performance goals and safety requirements in the specification as targets, not verified behavior.
+The mobile app cannot recognise banknotes, read labels, or produce its own speech yet. The screens, camera, scanning logic, label parser, and local history are built, with automated tests but no testing on real devices yet. The currency model, OCR engine, and voices are not included. Announcements currently rely on TalkBack or VoiceOver. Treat performance goals and safety requirements in the specification as targets, not verified behavior.
+
+## Current status
+
+| Area | Built | Still missing |
+| --- | --- | --- |
+| Currency | Camera preview, flashlight, live and single-photo scanning flow, result display | Trained model, recorded audio clips |
+| Medicine | Label parser for drug name, dosage, and expiry; result sheet; saving | Camera capture, OCR engine |
+| History | Scans, saved medicines, and pack list stored on the device in SQLite | Encryption of stored data |
+| Speech | Clause splitting and playback queue, not used by any screen yet | Voice engine, audio player |
+| Offline packs | Manifest parsing and SHA-256 verification, not used by any screen yet | Download and installation |
+| Accessibility | Swipe, double-tap, and three-finger gestures; haptic patterns; discreet mode | Testing with TalkBack, VoiceOver, and blind and low-vision users |
 
 ## Repository layout
 
 | Path | Purpose | Current status |
 | --- | --- | --- |
-| `chak_khu_mobile/` | Flutter app targeting Android, iOS, and generated desktop/web platforms | Clean architecture app shell; features remain in progress |
-| `chak-khu-landing/` | Next.js project for the project website | Next.js starter site |
+| `chak_khu_mobile/` | Flutter app for Android and iOS; generated desktop and web projects are also present | In development; see the table above |
+| `chak-khu-landing/` | Next.js project website | English and Khmer landing page |
 | `docs/` | Product specification and project planning documents | Specification included |
 
 ## Requirements
 
-- Flutter SDK compatible with the Dart constraint in `chak_khu_mobile/pubspec.yaml`
-- Node.js compatible with the Next.js version in `chak-khu-landing/package.json`
+- Flutter 3.47 or later, with Dart 3.14 or later, for the mobile app
+- Node.js 20.9 or later for the website
 - Git
 
-## Run the starter projects
+## Run the projects
 
 ### Mobile app
 
